@@ -1,0 +1,245 @@
+{
+  "inspections": [
+    {
+      "id": "1",
+      "title": "Safety Equipment Inspection",
+      "siteName": "Pune Industrial Site",
+      "status": "Pending",
+      "priority": "High",
+      "scheduledOn": "2026-11-18T00:00:00",
+      "inspectorName": "",
+      "notes": "vjhvj"
+    },
+    {
+      "id": "2",
+      "title": "Electrical Inspection",
+      "siteName": "Mumbai Factory",
+      "status": "In Progress",
+      "priority": "High",
+      "scheduledOn": "2026-11-19T10:00:00",
+      "inspectorName": "John Smith",
+      "notes": "Inspect electrical panels and wiring."
+    },
+    {
+      "id": "3",
+      "title": "Equipment Inspection",
+      "siteName": "Chennai Plant",
+      "status": "Completed",
+      "priority": "Medium",
+      "scheduledOn": "2026-11-20T11:00:00",
+      "inspectorName": "Sarah Lee",
+      "notes": "Equipment inspection completed successfully."
+    },
+    {
+      "id": "4",
+      "title": "Workplace Safety Inspection",
+      "siteName": "Bengaluru Office",
+      "status": "Pending",
+      "priority": "Medium",
+      "scheduledOn": "2026-11-21T09:30:00",
+      "inspectorName": "David Wilson",
+      "notes": "Review workplace safety procedures."
+    },
+    {
+      "id": "5",
+      "title": "Quality Control Inspection",
+      "siteName": "Pune Factory",
+      "status": "In Progress",
+      "priority": "High",
+      "scheduledOn": "2026-11-22T12:00:00",
+      "inspectorName": "Emily Davis",
+      "notes": "Verify product quality standards."
+    },
+    {
+      "id": "6",
+      "title": "Fire Alarm Inspection",
+      "siteName": "Mumbai Office",
+      "status": "Completed",
+      "priority": "Low",
+      "scheduledOn": "2026-11-23T14:00:00",
+      "inspectorName": "Michael Brown",
+      "notes": "Fire alarm system tested."
+    },
+    {
+      "id": "7",
+      "title": "Machinery Inspection",
+      "siteName": "Chennai Factory",
+      "status": "Pending",
+      "priority": "High",
+      "scheduledOn": "2026-11-24T10:30:00",
+      "inspectorName": "Olivia Taylor",
+      "notes": "Check machinery condition and maintenance."
+    },
+    {
+      "id": "8",
+      "title": "Building Inspection",
+      "siteName": "Bengaluru Plant",
+      "status": "In Progress",
+      "priority": "Medium",
+      "scheduledOn": "2026-11-25T11:00:00",
+      "inspectorName": "James Anderson",
+      "notes": "Inspect building structure and facilities."
+    },
+    {
+      "id": "9",
+      "title": "Environmental Inspection",
+      "siteName": "Pune Plant",
+      "status": "Completed",
+      "priority": "Low",
+      "scheduledOn": "2026-11-26T13:00:00",
+      "inspectorName": "Sophia Martin",
+      "notes": "Environmental compliance verified."
+    },
+    {
+      "id": "10",
+      "title": "General Site Inspection",
+      "siteName": "Mumbai Warehouse",
+      "status": "Pending",
+      "priority": "Medium",
+      "scheduledOn": "2026-11-27T09:00:00",
+      "inspectorName": "Daniel White",
+      "notes": "Review general site conditions."
+    },
+    {
+      "id": "11",
+      "title": "Inspection to POST",
+      "siteName": "Site",
+      "status": "In Progress",
+      "priority": "High",
+      "scheduledOn": "2026-12-01T00:00:00",
+      "inspectorName": "Shreya",
+      "notes": "Notes"
+    },
+    {
+      "id": "aXa7P6F2scU",
+      "title": "offline test",
+      "siteName": "",
+      "status": "",
+      "priority": "",
+      "scheduledOn": "2026-12-01T00:00:00",
+      "inspectorName": "",
+      "notes": ""
+    },
+    {
+      "id": "QD6Auc7SSG8",
+      "title": "offlineeee",
+      "siteName": "",
+      "status": "",
+      "priority": "",
+      "scheduledOn": "2026-12-01T00:00:00+05:30",
+      "inspectorName": "",
+      "notes": ""
+    },
+    {
+      "id": "GhhncP1tWPc",
+      "title": "offlineeee",
+      "siteName": "",
+      "status": "",
+      "priority": "",
+      "scheduledOn": "2026-12-01T00:00:00+05:30",
+      "inspectorName": "",
+      "notes": ""
+    },
+    {
+      "id": "KtD1oo0kAx4",
+      "title": "offline test",
+      "siteName": "",
+      "status": "",
+      "priority": "",
+      "scheduledOn": "2026-12-01T00:00:00",
+      "inspectorName": "",
+      "notes": ""
+    },
+    {
+      "id": "Y0BsSbGoDZA",
+      "title": "new test",
+      "siteName": "",
+      "status": "",
+      "priority": "",
+      "scheduledOn": "2026-12-01T00:00:00",
+      "inspectorName": "",
+      "notes": ""
+    },
+    {
+      "id": "uWEsyWOwGoc",
+      "title": "dsvcv",
+      "siteName": "",
+      "status": "",
+      "priority": "",
+      "scheduledOn": "2026-12-01T00:00:00",
+      "inspectorName": "",
+      "notes": ""
+    },
+    {
+      "title": "add new ",
+      "siteName": "",
+      "status": "",
+      "priority": "",
+      "scheduledOn": "2026-12-01T00:00:00",
+      "inspectorName": "",
+      "notes": "",
+      "id": "hgrqGCj1Uf8"
+    },
+    {
+      "title": "dsfjbdkjfb",
+      "siteName": "",
+      "status": "In Progress",
+      "priority": "",
+      "scheduledOn": "2026-12-01T00:00:00",
+      "inspectorName": "",
+      "notes": "",
+      "id": "tJDlzxfau7E"
+    },
+    {
+      "title": "vbxb",
+      "siteName": "",
+      "status": "",
+      "priority": "",
+      "scheduledOn": "2026-12-01T00:00:00",
+      "inspectorName": "",
+      "notes": "",
+      "id": "zuivsKZ38WA"
+    },
+    {
+      "title": "dwaffaf",
+      "siteName": "",
+      "status": "",
+      "priority": "",
+      "scheduledOn": "2026-12-01T00:00:00",
+      "inspectorName": "",
+      "notes": "",
+      "id": "uBW8zx4EXB4"
+    },
+    {
+      "title": "zczxvzv",
+      "siteName": "",
+      "status": "",
+      "priority": "",
+      "scheduledOn": "2026-12-02T00:00:00",
+      "inspectorName": "",
+      "notes": "",
+      "id": "qs1j8vY9Fd4"
+    },
+    {
+      "title": "zczxvzv",
+      "siteName": "",
+      "status": "",
+      "priority": "",
+      "scheduledOn": "2026-12-02T00:00:00",
+      "inspectorName": "",
+      "notes": "",
+      "id": "BqDTewih8E0"
+    },
+    {
+      "title": "sdfsvs",
+      "siteName": "",
+      "status": "",
+      "priority": "",
+      "scheduledOn": "2026-12-02T00:00:00",
+      "inspectorName": "",
+      "notes": "",
+      "id": "sC6Krrjs3Ko"
+    }
+  ],
+  "$schema": "./node_modules/json-server/schema.json"
+}

@@ -1,4 +1,5 @@
 ﻿
+using System.Diagnostics;
 using System.Windows.Input;
 
 namespace InspectorManagementApplication.Commands;
@@ -7,6 +8,7 @@ public class AsyncRelayCommand : ICommand
 {
     private readonly Func<Task> _execute;
     private readonly Func<bool>? _canExecute;
+
     private bool _isExecuting;
 
     public event EventHandler? CanExecuteChanged;
@@ -30,12 +32,17 @@ public class AsyncRelayCommand : ICommand
         if (!CanExecute(parameter))
             return;
 
+        _isExecuting = true;
+        NotifyCanExecuteChanged();
+
         try
         {
-            _isExecuting = true;
-            NotifyCanExecuteChanged();
-
             await _execute();
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine(
+                $"Async command execution failed: {ex}");
         }
         finally
         {

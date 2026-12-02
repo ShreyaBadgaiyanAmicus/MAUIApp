@@ -569,3 +569,425 @@ Direct navigation using `Navigation.PushAsync()` would be a better choice for si
 For example, I used `Navigation.PushModalAsync()` for `NewInspectionPage` because it is a temporary form that should appear modally and close independently using `Navigation.PopModalAsync()`.
 
 **Conclusion:** Shell routes are suitable for the app's main navigation and detail pages, while direct navigation is useful for simple page stacks and modal workflows.
+
+
+# Assignment 3
+
+## 1. In MauiProgram, register your pages, ViewModels and services. Create IInspectionRepository, IApiService and IStorageService as interfaces. Use Singleton, Transient and Scoped where each fits, and justify every lifetime in DECISIONS.md. In a comment, explain what would go wrong if your SQLite service were registered as Transient.
+
+
+### Objective
+
+Configure Dependency Injection in `MauiProgram.cs` to register application pages, ViewModels, and services. Define interfaces for repository, API, and storage operations and select appropriate service lifetimes.
+
+### Interfaces Created
+
+The following interfaces were created:
+
+| Interface | Responsibility |
+|---|---|
+| `IInspectionRepository` | Defines CRUD operations for inspection records. |
+| `IApiService` | Defines asynchronous backend API operations such as retrieving, creating, and updating inspections. |
+| `IStorageService` | Defines local storage operations and JSON import/export functionality. |
+
+Using interfaces separates service contracts from their implementations and makes it easier to replace implementations and write unit tests.
+
+### Dependency Injection Configuration
+
+Registrations are configured centrally in `MauiProgram.cs`.
+
+The current registrations include:
+
+**Singleton registrations**
+- `InspectionDatabase`
+- `IInspectionRepository` with `SqliteInspectionRepository`
+- `AppShell`
+
+**Transient registrations**
+- Login, Dashboard, Inspection List, Inspection Detail, New Inspection, and Inspector Profile pages.
+- Corresponding application ViewModels.
+
+`IApiService` and `IStorageService` interfaces have been created. Their concrete implementations and DI registrations will be added as the API integration and JSON storage features are implemented.
+
+### Why Is the SQLite Database Registered as Singleton?
+
+The `InspectionDatabase` class owns a shared `SQLiteAsyncConnection` and manages database initialization.
+
+Registering it as Singleton ensures that the application reuses one database instance rather than repeatedly creating separate connections.
+
+### What Would Happen If the SQLite Service Were Registered as Transient?
+
+If the SQLite database service were registered as Transient, every dependency injection request could create a new service instance and a separate SQLite connection to the same database file.
+
+This could result in:
+
+- Unnecessary database connections and resource consumption.
+- Multiple database initialization operations.
+- Increased chances of database locking contention.
+- More complicated connection and resource management.
+
+Therefore, the SQLite database service is registered as Singleton.
+
+### Scoped Lifetime Decision
+
+Scoped lifetime is supported by .NET MAUI's dependency injection container, but MAUI does not automatically create a scope for every page navigation.
+
+The current application does not require a Scoped service, so one has not been introduced artificially. If a future workflow requires scoped dependencies, an explicit scope can be created and disposed of when that workflow finishes.
+
+### Result
+
+- Created the three required service interfaces.
+- Registered existing pages and ViewModels using Transient lifetime.
+- Registered the SQLite database and repository using Singleton lifetime.
+- Registered the application Shell as Singleton.
+- Documented service lifetime decisions in `DECISIONS.md`.
+
+
+## 2. Write two implementations of IInspectionRepository: an in-memory fake and an SQLite one. Switching between them must need a change in one place only. Write at least three unit tests for InspectionListViewModel using the fake repository, to show that your design is testable.
+
+### Implementation
+- Created `IInspectionRepository` with CRUD operations.
+- Implemented `FakeInspectionRepository` using an in-memory collection.
+- Implemented `SqliteInspectionRepository` for persistent SQLite storage.
+- Used constructor injection so ViewModels depend on the interface, not a concrete implementation.
+- Configured dependency injection in `MauiProgram.cs` so switching repositories requires changing only one registration.
+
+### Unit Testing
+Created and successfully ran at least three unit tests for `InspectionListViewModel` using `FakeInspectionRepository`:
+
+1. Verified that inspections load correctly.
+2. Verified that search filters inspections correctly.
+3. Verified that an empty inspection collection is handled correctly.
+
+### Outcome
+Successfully implemented the Repository Pattern, enabled easy switching between data sources, and verified ViewModel testability using unit tests.
+
+
+## 3. Create the Notes feature: an inspector can add, edit and delete notes against an inspection. Store them in SQLite using sqlite-net-pcl. The notes must still be there after the app is closed and opened again.
+
+
+### Implementation
+- Added the Notes feature to the Inspection Details page.
+- Implemented adding, viewing, editing and deleting notes for individual inspections.
+- Added Edit, Delete, Save and Cancel actions with conditional UI visibility.
+- Used `IInspectionRepository` to update inspection notes in SQLite.
+- Stored notes as part of the `Inspection` model using `sqlite-net-pcl`.
+
+### Data Persistence
+Notes are stored in the local SQLite database (`inspections.db3`) through `SqliteInspectionRepository`. Since notes are saved with their corresponding inspection record, they remain associated with that inspection.
+
+### Outcome
+Implemented a notes management workflow integrated with the existing repository pattern and SQLite storage.
+
+### Testing
+- Verify adding, editing and deleting notes.
+- Close and reopen the application to confirm notes persist.
+- Verify that notes remain associated with the correct inspection.
+
+
+## 4. Use Preferences to remember the last selected tab and the last status filter. After login, keep the user's token or credentials in SecureStorage and sign the user in automatically on the next launch. Never store a password in Preferences. Explain why in DECISIONS.md.
+
+
+### Implementation
+
+- Used `Preferences` to remember the last selected Shell tab (Dashboard, Inspections, or Profile).
+- Used `Preferences` to save and restore the last selected inspection status filter.
+- Used `SecureStorage` to securely store the authentication session token.
+- Updated application startup to check for a saved token and automatically navigate to the main application when a token exists.
+- If no token is available or session retrieval fails, the Login page is displayed.
+
+### Security Considerations
+
+- Passwords are never stored in `Preferences`.
+- Authentication tokens are stored using `SecureStorage`.
+- `Preferences` is used only for non-sensitive application settings.
+
+### Testing
+
+- Verified that the last selected tab is restored after restarting the application.
+- Verified that the last selected status filter is restored after restarting the application.
+- Verified successful login and token storage.
+- Verified automatic login when a saved token exists.
+
+### Outcome
+
+Successfully implemented persistent application preferences and secure session storage.
+
+
+## 5. Add an 'Export' action that writes all inspections to a JSON file in the app's data directory using the FileSystem APIs and an 'Import' action that reads it back. Document where this file lives on each platform and who can access it.
+
+
+### Implementation
+
+- Created `InspectionFileService` to handle JSON export and import operations.
+- Used `System.Text.Json` to serialize and deserialize inspection records.
+- Used `FileSystem.AppDataDirectory` to determine the application's data directory.
+- Exported all inspection records to `inspections_export.json`.
+- Implemented an Import action to read the JSON file and restore inspection records.
+- Existing inspection IDs are updated, while new inspection IDs are added.
+- Registered `InspectionFileService` using dependency injection.
+- Added Export JSON and Import JSON actions to the Inspection List page.
+- Displayed success and error messages to the user.
+
+### File Location and Platform Access
+
+The export file is stored at:
+
+`FileSystem.AppDataDirectory/inspections_export.json`
+
+The exact physical path is determined by .NET MAUI at runtime.
+
+| Platform | Storage location | Access |
+|---|---|---|
+| Android | Application-specific private data directory | Accessible to the application; developers can inspect it using debugging tools. |
+| Windows | Application-specific local data directory | Accessible to the application and the user through appropriate application-data access. |
+| iOS | Application sandbox's application data directory | Accessible to the application within its sandbox. |
+| Mac Catalyst | Application sandbox's application data directory | Accessible to the application within its sandbox. |
+
+### Testing
+
+- Verified that the Export JSON action creates the JSON file.
+- Verified that the Import JSON action reads and processes the exported records.
+- Verified that existing records are updated instead of duplicated.
+- Verified that new records are added when their IDs do not already exist.
+- Confirmed successful import of 13 inspection records.
+
+### Outcome
+
+Successfully implemented JSON export and import using .NET MAUI file system APIs. The exported data is stored in the application's private data directory.
+
+
+## 6. Set up a mock REST API (for example json-server) with inspections data. You will find that localhost does not work from the Android Emulator. Document the problem, the address you used instead and why it works.
+
+### Implementation
+
+- Created a separate `MockApi` folder inside the project directory.
+- Created a `db.json` file containing 10 sample inspection records.
+- Initialized a Node.js project using `npm init -y`.
+- Installed `json-server` as a local development dependency.
+- Configured the `start` script in `package.json` to run the mock API on port `3000`.
+- Started the mock API using `npm start`.
+
+### API Configuration
+
+The following command is used to start the mock API:
+
+```bash
+json-server db.json --host 0.0.0.0 --port 3000
+```
+
+The API provides the following endpoints:
+
+| HTTP Method | Endpoint | Description |
+|---|---|---|
+| GET | `/inspections` | Retrieve all inspections |
+| GET | `/inspections/1` | Retrieve an inspection by ID |
+| POST | `/inspections` | Add a new inspection |
+| PUT | `/inspections/1` | Update an existing inspection |
+
+### Android Emulator Localhost Issue
+
+Initially, the API was accessible through `localhost` on the development computer.
+
+However, using `localhost` from the Android Emulator does not work because:
+
+- `localhost` on the development computer refers to the development computer itself.
+- `localhost` inside the Android Emulator refers to the emulator itself.
+- Therefore, the emulator cannot directly access the API running on the development computer using `localhost`.
+
+### Solution: Using 10.0.2.2
+
+Used the special Android Emulator address:
+
+```text
+http://10.0.2.2:3000
+```
+
+`10.0.2.2` is a special alias provided by the Android Emulator that routes requests to the development computer's loopback interface.
+
+The API addresses used are:
+
+| Environment | API URL |
+|---|---|
+| Windows browser | `http://localhost:3000/inspections` |
+| Android Emulator | `http://10.0.2.2:3000/inspections` |
+
+The `--host 0.0.0.0` option allows the API server to accept connections through network interfaces beyond its own loopback interface.
+
+### Testing
+
+- Verified that the API starts successfully using `npm start`.
+- Verified that all 10 inspection records are returned in the Windows browser.
+- Verified that the same inspection data is accessible from the Android Emulator browser using `10.0.2.2`.
+- Confirmed that the emulator can communicate with the mock API running on the development computer.
+
+### Outcome
+
+Successfully configured a mock REST API using `json-server` and verified connectivity from both the development computer and Android Emulator.
+
+
+## 7. Create ApiService using HttpClient with GET (list and by Id), POST and PUT. Use System.Text.Json and a DTO mapping layer (InspectionDto to Inspection and back). The API URL must not be hardcoded inside the service.
+
+### Implementation
+- Created `IApiService` and `ApiService` using `HttpClient`.
+- Implemented GET all inspections, GET inspection by ID, POST new inspection, and PUT existing inspection.
+- Used `System.Text.Json` for JSON serialization and deserialization.
+- Created `InspectionDto` and `InspectionMapper` to separate API data transfer objects from application models.
+- Configured the API base URL in `ApiSettings.cs`, keeping it outside the ApiService.
+- Registered ApiService using `AddHttpClient` in `MauiProgram.cs`.
+- Configured a 30-second HTTP timeout.
+
+### Testing
+- Successfully fetched all inspections from json-server.
+- Successfully fetched an individual inspection by ID.
+- Successfully created a new inspection using POST.
+- Successfully updated an existing inspection using PUT.
+- Verified the changes through the json-server API endpoint.
+
+### Outcome
+Successfully implemented and tested all four HTTP operations using HttpClient, System.Text.Json, DTO mapping, and dependency injection.
+
+
+## 8. Handle failures: timeouts, 4xx and 5xx responses, and no network. The user must see friendly messages, never the exception text. Retry GET requests only, and document why POST is not retried automatically.
+
+### Implementation
+
+Implemented error handling in `ApiService` to handle API failures gracefully.
+
+The following scenarios are handled:
+
+- **Network errors:** Displays a friendly message when the API server is unavailable or the device cannot connect.
+- **Timeouts:** Displays a timeout message when the server does not respond within the allowed time.
+- **HTTP 4xx errors:** Handles client-side errors such as Bad Request (400), Unauthorized (401), Forbidden (403), and Not Found (404).
+- **HTTP 5xx errors:** Displays a server-unavailable message when the API encounters a server-side failure.
+- **Invalid JSON:** Handles invalid or unexpected API response data with a user-friendly message.
+
+### GET Retry Strategy
+
+GET requests use automatic retry logic:
+
+- Maximum retries: 2
+- Total attempts: 3 (1 initial attempt + 2 retries)
+- Timeout per attempt: 5 seconds
+- Retry delays: 1 second and 2 seconds
+
+Retries are performed for network failures, timeouts, and HTTP 5xx responses.
+
+### Why POST and PUT Are Not Automatically Retried
+
+POST and PUT requests are write operations. If the server processes a request but the client does not receive the response, retrying could create duplicate records or cause uncertain update outcomes.
+
+Therefore, POST and PUT requests are not automatically retried. The user receives an appropriate error message and can decide whether to try again.
+
+### Testing
+
+Verified the following scenarios with json-server running and stopped:
+
+1. GET requests successfully retrieve inspection data when the server is available.
+2. GET requests display a friendly connection error after exhausting retries when the server is unavailable.
+3. POST displays a friendly connection error when the server is unavailable.
+4. PUT displays a friendly connection error when the server is unavailable.
+5. The application remains responsive and does not expose technical exception details to the user.
+
+### Outcome
+
+Successfully implemented API error handling, timeout handling, friendly user messages, and GET-only retry logic.
+
+
+## 9. Use the Connectivity APIs to detect network changes and show an 'Offline' banner on the pages that need it.
+
+### Objective
+Detect network connectivity changes using .NET MAUI Connectivity APIs and notify users when the application is offline.
+
+### Implementation
+- Created `IConnectivityService` to abstract connectivity monitoring.
+- Implemented `ConnectivityService` using `Connectivity.Current.NetworkAccess`.
+- Subscribed to the `ConnectivityChanged` event to detect when network access is gained or lost.
+- Integrated connectivity monitoring into `BaseViewModel` so pages can observe the current network state.
+- Added an offline banner to the Inspections page.
+- Updated the UI on the main thread when connectivity changes.
+
+### Behaviour
+- When internet access is unavailable, the offline banner is displayed.
+- When internet access is restored, the banner disappears.
+- The application continues to use locally stored inspection data while offline.
+
+### Files Involved
+- `Services/IConnectivityService.cs`
+- `Services/ConnectivityService.cs`
+- `ViewModels/BaseViewModel.cs`
+- `Views/InspectionListPage.xaml`
+
+---
+
+
+## 10. Make the app offline-first: show data from SQLite immediately, then refresh from the API in the background. Inspections created or edited offline are saved with a PendingSync flag and sent automatically when the network returns.
+
+### Objective
+Implement an offline-first approach where SQLite is the primary local data source. The application should display locally stored inspections immediately and synchronize changes with the API when connectivity is available.
+
+### Implementation
+
+**1. Load data from SQLite first**
+- When the Inspections page opens, inspection records are loaded from the local SQLite database immediately.
+- The user can view and work with locally stored data without waiting for an API response.
+
+**2. Refresh data from the API in the background**
+- After the local data is displayed, the application fetches the latest inspections from the API in the background.
+- API records are matched with local records using `RemoteId`.
+- Existing local records are updated with server data where appropriate.
+- New records received from the API are inserted into SQLite.
+- Records with pending local changes are not overwritten by the background refresh.
+
+**3. Save offline changes locally**
+- New inspections are saved to SQLite with `PendingSync = true`.
+- Edited inspections and notes are also marked as pending synchronization.
+- A new offline inspection initially has no `RemoteId`.
+- Local changes remain available even when the API cannot be reached.
+
+**4. Automatic synchronization**
+- Created `InspectionSyncService` to manage synchronization.
+- The service listens for connectivity changes.
+- When internet connectivity is restored, pending inspections are retrieved from SQLite.
+- New records without a `RemoteId` are sent using the API POST operation.
+- Existing records with a `RemoteId` are sent using the API PUT operation.
+- After successful synchronization, the returned remote ID is stored locally and `PendingSync` is set to `false`.
+- Failed synchronization attempts leave the record pending so it can be retried later.
+- A synchronization lock prevents multiple synchronization operations from running simultaneously.
+
+**5. Synchronization triggers**
+Synchronization is initiated:
+- When the application starts.
+- When the application resumes.
+- When internet connectivity is restored.
+- After creating or editing an inspection.
+
+### Behaviour
+- SQLite remains the primary source for displaying inspection data.
+- The application remains usable without an internet connection.
+- Offline changes are preserved locally.
+- Pending changes are automatically sent to the API when connectivity returns.
+- Successfully synchronized records are marked as synchronized.
+
+### Files Involved
+- `Models/Inspection.cs`
+- `DTOs/InspectionDto.cs`
+- `Mappers/InspectionMapper.cs`
+- `Repositories/IInspectionRepository.cs`
+- `Repositories/SqliteInspectionRepository.cs`
+- `Services/IApiService.cs`
+- `Services/ApiService.cs`
+- `Services/InspectionSyncService.cs`
+- `ViewModels/InspectionListViewModel.cs`
+- `ViewModels/NewInspectionViewModel.cs`
+- `ViewModels/InspectionDetailViewModel.cs`
+- `App.xaml.cs`
+
+### Important Design Decisions
+- SQLite is used as the primary local data source to support offline access.
+- `RemoteId` is kept separate from the local SQLite `Id` because the API and SQLite manage their own identifiers.
+- `PendingSync` tracks whether a local record still needs to be synchronized.
+- POST is used for new records, while PUT is used for existing remote records.
+- Failed synchronization does not discard local changes.
+- Background API refresh skips records with pending local changes to avoid overwriting unsynchronized work.
+

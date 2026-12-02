@@ -1,41 +1,120 @@
 ﻿
 using System.Diagnostics;
+using InspectorManagementApplication.Services;
 using InspectorManagementApplication.Views;
+using Microsoft.Extensions.DependencyInjection;
 
-namespace InspectorManagementApplication
+namespace InspectorManagementApplication;
+
+public partial class App : Application
 {
-    public partial class App : Application
+    private readonly IServiceProvider _serviceProvider;
+    private readonly AuthSessionService _authSessionService;
+
+    private bool _isInitializing;
+
+    public App(
+        IServiceProvider serviceProvider,
+        AuthSessionService authSessionService)
     {
-        public App()
+        InitializeComponent();
+
+        _serviceProvider = serviceProvider;
+        _authSessionService = authSessionService;
+    }
+
+    protected override Window CreateWindow(
+        IActivationState? activationState)
+    {
+        ContentPage loadingPage = new()
         {
-            InitializeComponent();
+            BackgroundColor = Color.FromArgb("#F4F6F9"),
+            Content = new VerticalStackLayout
+            {
+                VerticalOptions = LayoutOptions.Center,
+                HorizontalOptions = LayoutOptions.Center,
+                Spacing = 12,
+                Children =
+                {
+                    new ActivityIndicator
+                    {
+                        IsRunning = true,
+                        Color = Color.FromArgb("#365F8D")
+                    },
+                    new Label
+                    {
+                        Text = "Checking your session...",
+                        TextColor = Color.FromArgb("#334155")
+                    }
+                }
+            }
+        };
+
+        Window window = new(loadingPage);
+
+        window.Created += OnWindowCreated;
+
+        window.Activated += (_, _) =>
+            Debug.WriteLine("Lifecycle Event: Activated");
+
+        window.Deactivated += (_, _) =>
+            Debug.WriteLine("Lifecycle Event: Deactivated");
+
+        window.Stopped += (_, _) =>
+            Debug.WriteLine("Lifecycle Event: Stopped");
+
+        window.Resumed += (_, _) =>
+            Debug.WriteLine("Lifecycle Event: Resumed");
+
+        window.Destroying += (_, _) =>
+            Debug.WriteLine("Lifecycle Event: Destroying");
+
+        return window;
+    }
+
+    private async void OnWindowCreated(
+        object? sender,
+        EventArgs e)
+    {
+        if (sender is not Window window || _isInitializing)
+            return;
+
+        _isInitializing = true;
+
+        window.Created -= OnWindowCreated;
+
+        await InitializeWindowAsync(window);
+    }
+
+    private async Task InitializeWindowAsync(Window window)
+    {
+        try
+        {
+            string? token =
+                await _authSessionService.GetTokenAsync();
+
+            Page initialPage =
+                !string.IsNullOrWhiteSpace(token)
+                    ? _serviceProvider.GetRequiredService<AppShell>()
+                    : _serviceProvider.GetRequiredService<LoginPage>();
+
+            window.Page = initialPage;
         }
-
-        protected override Window CreateWindow(IActivationState? activationState)
+        catch (Exception ex)
         {
-            // Start outside the Shell tabs on the LoginPage.
-            Window window = new Window(new LoginPage());
+            Debug.WriteLine(
+                $"Application initialization failed: {ex}");
 
-            // Application lifecycle events
-            window.Created += (sender, args) =>
-                Debug.WriteLine("Lifecycle Event: Created");
-
-            window.Activated += (sender, args) =>
-                Debug.WriteLine("Lifecycle Event: Activated");
-
-            window.Deactivated += (sender, args) =>
-                Debug.WriteLine("Lifecycle Event: Deactivated");
-
-            window.Stopped += (sender, args) =>
-                Debug.WriteLine("Lifecycle Event: Stopped");
-
-            window.Resumed += (sender, args) =>
-                Debug.WriteLine("Lifecycle Event: Resumed");
-
-            window.Destroying += (sender, args) =>
-                Debug.WriteLine("Lifecycle Event: Destroying");
-
-            return window;
+            try
+            {
+                window.Page =
+                    _serviceProvider.GetRequiredService<LoginPage>();
+            }
+            catch (Exception fallbackException)
+            {
+                Debug.WriteLine(
+                    $"Could not create LoginPage: {fallbackException}");
+            }
         }
     }
 }

@@ -22,7 +22,6 @@
 
                 <VerticalStackLayout Spacing="14">
 
-                    <!-- Inspection Title -->
                     <Label
                         Text="{Binding Inspection.Title}"
                         FontSize="21"
@@ -51,6 +50,43 @@
                             FontSize="14"
                             TextColor="#1E293B" />
                     </VerticalStackLayout>
+
+                    <!-- Synchronization Status -->
+                    <VerticalStackLayout Spacing="4">
+                        <Label
+                            Text="SYNCHRONIZATION"
+                            FontSize="11"
+                            FontAttributes="Bold"
+                            TextColor="#64748B" />
+
+                        <Label
+                            Text="Saved locally · Pending sync"
+                            FontSize="13"
+                            FontAttributes="Bold"
+                            TextColor="#946B19"
+                            IsVisible="{Binding Inspection.PendingSync}" />
+
+                        <Label
+                            Text="Synchronized with server"
+                            FontSize="13"
+                            FontAttributes="Bold"
+                            TextColor="#47765B"
+                            IsVisible="False">
+
+                            <Label.Triggers>
+                                <DataTrigger
+                                    TargetType="Label"
+                                    Binding="{Binding Inspection.PendingSync}"
+                                    Value="False">
+                                    <Setter Property="IsVisible" Value="True" />
+                                </DataTrigger>
+                            </Label.Triggers>
+                        </Label>
+                    </VerticalStackLayout>
+
+                    <BoxView
+                        HeightRequest="1"
+                        Color="#E2E8F0" />
 
                     <!-- Status -->
                     <VerticalStackLayout Spacing="4">
@@ -243,7 +279,7 @@
                 </VerticalStackLayout>
             </Border>
 
-            <!-- Notes -->
+            <!-- Inspection Notes -->
             <Border
                 BackgroundColor="White"
                 Stroke="#E2E8F0"
@@ -251,7 +287,7 @@
                 StrokeShape="RoundRectangle 14"
                 Padding="18">
 
-                <VerticalStackLayout Spacing="10">
+                <VerticalStackLayout Spacing="12">
 
                     <Label
                         Text="Inspection Notes"
@@ -259,11 +295,179 @@
                         FontAttributes="Bold"
                         TextColor="#334155" />
 
+                    <!-- Display existing notes -->
                     <Label
-                        Text="{Binding Inspection.Notes, TargetNullValue='No notes available.'}"
+                        Text="{Binding Notes}"
+                        FontSize="14"
+                        TextColor="#1E293B"
+                        LineBreakMode="WordWrap"
+                        IsVisible="False">
+
+                        <Label.Triggers>
+                            <DataTrigger
+                                TargetType="Label"
+                                Binding="{Binding HasNotes}"
+                                Value="True">
+                                <Setter Property="IsVisible" Value="True" />
+                            </DataTrigger>
+                        </Label.Triggers>
+                    </Label>
+
+                    <!-- Empty notes message -->
+                    <Label
+                        Text="No notes added yet."
                         FontSize="13"
-                        TextColor="#64748B"
-                        LineBreakMode="WordWrap" />
+                        TextColor="#94A3B8"
+                        IsVisible="False">
+
+                        <Label.Triggers>
+                            <MultiTrigger TargetType="Label">
+                                <MultiTrigger.Conditions>
+                                    <BindingCondition Binding="{Binding HasNotes}" Value="False" />
+                                    <BindingCondition Binding="{Binding IsEditingNotes}" Value="False" />
+                                </MultiTrigger.Conditions>
+                                <Setter Property="IsVisible" Value="True" />
+                            </MultiTrigger>
+                        </Label.Triggers>
+                    </Label>
+
+                    <!-- Add Notes button -->
+                    <Button
+                        Text="Add Notes"
+                        Command="{Binding StartEditingNotesCommand}"
+                        BackgroundColor="#365F8D"
+                        TextColor="White"
+                        CornerRadius="8"
+                        HeightRequest="46"
+                        IsVisible="False">
+
+                        <Button.Triggers>
+                            <MultiTrigger TargetType="Button">
+                                <MultiTrigger.Conditions>
+                                    <BindingCondition Binding="{Binding HasNotes}" Value="False" />
+                                    <BindingCondition Binding="{Binding IsEditingNotes}" Value="False" />
+                                </MultiTrigger.Conditions>
+                                <Setter Property="IsVisible" Value="True" />
+                            </MultiTrigger>
+                        </Button.Triggers>
+                    </Button>
+
+                    <!-- Edit and Delete buttons -->
+                    <Grid
+                        ColumnDefinitions="*,*"
+                        ColumnSpacing="10">
+
+                        <Button
+                            Grid.Column="0"
+                            Text="Edit Notes"
+                            Command="{Binding StartEditingNotesCommand}"
+                            BackgroundColor="#E8F1F8"
+                            TextColor="#365F8D"
+                            CornerRadius="8"
+                            HeightRequest="44"
+                            IsVisible="False">
+
+                            <Button.Triggers>
+                                <MultiTrigger TargetType="Button">
+                                    <MultiTrigger.Conditions>
+                                        <BindingCondition Binding="{Binding HasNotes}" Value="True" />
+                                        <BindingCondition Binding="{Binding IsEditingNotes}" Value="False" />
+                                    </MultiTrigger.Conditions>
+                                    <Setter Property="IsVisible" Value="True" />
+                                </MultiTrigger>
+                            </Button.Triggers>
+                        </Button>
+
+                        <Button
+                            Grid.Column="1"
+                            Text="Delete Notes"
+                            Command="{Binding DeleteNotesCommand}"
+                            BackgroundColor="#FCE9E7"
+                            TextColor="#B84D45"
+                            CornerRadius="8"
+                            HeightRequest="44"
+                            IsVisible="False">
+
+                            <Button.Triggers>
+                                <MultiTrigger TargetType="Button">
+                                    <MultiTrigger.Conditions>
+                                        <BindingCondition Binding="{Binding HasNotes}" Value="True" />
+                                        <BindingCondition Binding="{Binding IsEditingNotes}" Value="False" />
+                                    </MultiTrigger.Conditions>
+                                    <Setter Property="IsVisible" Value="True" />
+                                </MultiTrigger>
+                            </Button.Triggers>
+                        </Button>
+
+                    </Grid>
+
+                    <!-- Notes Editor -->
+                    <Editor
+                        Text="{Binding Notes, Mode=TwoWay}"
+                        Placeholder="Enter inspection notes..."
+                        AutoSize="TextChanges"
+                        MinimumHeightRequest="120"
+                        FontSize="14"
+                        TextColor="#1E293B"
+                        BackgroundColor="#F8FAFC"
+                        IsVisible="False">
+
+                        <Editor.Triggers>
+                            <DataTrigger
+                                TargetType="Editor"
+                                Binding="{Binding IsEditingNotes}"
+                                Value="True">
+                                <Setter Property="IsVisible" Value="True" />
+                            </DataTrigger>
+                        </Editor.Triggers>
+                    </Editor>
+
+                    <!-- Save and Cancel buttons -->
+                    <Grid
+                        ColumnDefinitions="*,*"
+                        ColumnSpacing="10">
+
+                        <Button
+                            Grid.Column="0"
+                            Text="Save"
+                            Command="{Binding SaveNotesCommand}"
+                            BackgroundColor="#365F8D"
+                            TextColor="White"
+                            CornerRadius="8"
+                            HeightRequest="44"
+                            IsVisible="False">
+
+                            <Button.Triggers>
+                                <DataTrigger
+                                    TargetType="Button"
+                                    Binding="{Binding IsEditingNotes}"
+                                    Value="True">
+                                    <Setter Property="IsVisible" Value="True" />
+                                </DataTrigger>
+                            </Button.Triggers>
+                        </Button>
+
+                        <Button
+                            Grid.Column="1"
+                            Text="Cancel"
+                            Command="{Binding CancelEditingNotesCommand}"
+                            BackgroundColor="#E2E8F0"
+                            TextColor="#334155"
+                            CornerRadius="8"
+                            HeightRequest="44"
+                            IsVisible="False">
+
+                            <Button.Triggers>
+                                <DataTrigger
+                                    TargetType="Button"
+                                    Binding="{Binding IsEditingNotes}"
+                                    Value="True">
+                                    <Setter Property="IsVisible" Value="True" />
+                                </DataTrigger>
+                            </Button.Triggers>
+                        </Button>
+
+                    </Grid>
 
                 </VerticalStackLayout>
             </Border>

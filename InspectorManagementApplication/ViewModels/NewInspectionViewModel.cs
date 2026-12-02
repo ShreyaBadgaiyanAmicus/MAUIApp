@@ -1,12 +1,16 @@
 ﻿
 using InspectorManagementApplication.Commands;
 using InspectorManagementApplication.Models;
+using InspectorManagementApplication.Repositories;
 using InspectorManagementApplication.Services;
 
 namespace InspectorManagementApplication.ViewModels;
 
 public class NewInspectionViewModel : BaseViewModel
 {
+    private readonly IInspectionRepository _repository;
+    private readonly InspectionSyncService? _syncService;
+
     private string _title = string.Empty;
     private string _siteName = string.Empty;
     private string _status = string.Empty;
@@ -69,19 +73,76 @@ public class NewInspectionViewModel : BaseViewModel
     public event Action? InspectionSaved;
     public event Action? CancelRequested;
 
-    public RelayCommand SaveCommand { get; }
+    public AsyncRelayCommand SaveCommand { get; }
     public RelayCommand CancelCommand { get; }
 
-    public NewInspectionViewModel()
+    // Constructor used by dependency injection.
+    public NewInspectionViewModel(
+        IInspectionRepository repository,
+        InspectionSyncService syncService)
     {
-        SaveCommand = new RelayCommand(Save);
+        _repository = repository;
+        _syncService = syncService;
+
+        SaveCommand = new AsyncRelayCommand(SaveAsync);
+
         CancelCommand = new RelayCommand(
             () => CancelRequested?.Invoke());
     }
 
-    private void Save()
+    // Compatibility constructor for repository-only callers and tests.
+    public NewInspectionViewModel(IInspectionRepository repository)
     {
-        var inspection = new Inspection
+        _repository = repository;
+        _syncService = null;
+
+        SaveCommand = new AsyncRelayCommand(SaveAsync);
+
+        CancelCommand = new RelayCommand(
+            () => CancelRequested?.Invoke());
+    }
+
+    // Save the inspection locally first.
+    private async Task SaveAsync()
+    {
+        Inspection inspection = CreateInspection();
+
+        // The inspection has not yet been synchronized with the API.
+        inspection.PendingSync = true;
+        inspection.RemoteId = null;
+
+        // Save immediately to SQLite.
+        await _repository.AddAsync(inspection);
+
+        InspectionSaved?.Invoke();
+
+        // Attempt synchronization in the background.
+        // If offline, the record remains pending in SQLite.
+        _ = SyncPendingSafelyAsync();
+    }
+
+    // Attempt synchronization without interrupting the save operation.
+    private async Task SyncPendingSafelyAsync()
+    {
+        if (_syncService == null)
+        {
+            return;
+        }
+
+        try
+        {
+            await _syncService.SyncPendingAsync();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine(
+                $"Inspection synchronization failed: {ex.Message}");
+        }
+    }
+
+    private Inspection CreateInspection()
+    {
+        return new Inspection
         {
             Title = Title,
             SiteName = SiteName,
@@ -89,11 +150,11 @@ public class NewInspectionViewModel : BaseViewModel
             Priority = Priority,
             ScheduledOn = ScheduledOn,
             InspectorName = InspectorName,
-            Notes = Notes
+            Notes = Notes,
+
+            // New records must be synchronized with the API.
+            RemoteId = null,
+            PendingSync = true
         };
-
-        InspectionService.Instance.AddInspection(inspection);
-
-        InspectionSaved?.Invoke();
     }
 }

@@ -1,6 +1,7 @@
 ﻿
 using System.Text.RegularExpressions;
 using InspectorManagementApplication.Commands;
+using InspectorManagementApplication.Services;
 
 namespace InspectorManagementApplication.ViewModels;
 
@@ -9,18 +10,22 @@ public class LoginViewModel : BaseViewModel
     private const string ValidEmail = "admin@example.com";
     private const string ValidPassword = "Admin@123";
 
+    private readonly AuthSessionService _authSessionService;
+
     private string _email = string.Empty;
     private string _password = string.Empty;
     private string _emailError = string.Empty;
     private string _passwordError = string.Empty;
     private string _loginMessage = string.Empty;
 
-    public RelayCommand LoginCommand { get; }
+    public AsyncRelayCommand LoginCommand { get; }
 
-    public LoginViewModel()
+    public LoginViewModel(AuthSessionService authSessionService)
     {
-        LoginCommand = new RelayCommand(
-            Login,
+        _authSessionService = authSessionService;
+
+        LoginCommand = new AsyncRelayCommand(
+            LoginAsync,
             () => IsLoginEnabled);
     }
 
@@ -87,12 +92,13 @@ public class LoginViewModel : BaseViewModel
 
     private void ValidateEmail()
     {
-        EmailError = string.IsNullOrWhiteSpace(Email) ||
-                     !Regex.IsMatch(
-                         Email,
-                         @"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-            ? "Please enter a valid email address."
-            : string.Empty;
+        EmailError =
+            string.IsNullOrWhiteSpace(Email) ||
+            !Regex.IsMatch(
+                Email,
+                @"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+                ? "Please enter a valid email address."
+                : string.Empty;
 
         OnPropertyChanged(nameof(IsLoginEnabled));
     }
@@ -106,14 +112,38 @@ public class LoginViewModel : BaseViewModel
         OnPropertyChanged(nameof(IsLoginEnabled));
     }
 
-    public void Login()
+    private async Task LoginAsync()
     {
         if (!IsLoginEnabled)
             return;
 
-        LoginMessage =
-            Email == ValidEmail && Password == ValidPassword
-                ? "Login successful!"
-                : "Invalid email or password.";
+        if (Email != ValidEmail || Password != ValidPassword)
+        {
+            LoginMessage = "Invalid email or password.";
+            return;
+        }
+
+        try
+        {
+            // Simulate a 2-second login/loading process.
+            await Task.Delay(2000);
+
+            // Generate a demo session token.
+            string token = Guid.NewGuid().ToString("N");
+
+            // Store the token securely for automatic login.
+            await _authSessionService.SaveTokenAsync(token);
+
+            // Set success only after the token is saved.
+            LoginMessage = "Login successful!";
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine(
+                $"Login failed: {ex.Message}");
+
+            LoginMessage =
+                "Unable to save your login session. Please try again.";
+        }
     }
 }

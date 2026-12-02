@@ -1,18 +1,24 @@
 
 using System.ComponentModel;
 using InspectorManagementApplication.ViewModels;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace InspectorManagementApplication.Views;
 
 public partial class LoginPage : ContentPage
 {
     private readonly LoginViewModel _viewModel;
+    private readonly IServiceProvider _serviceProvider;
 
-    public LoginPage()
+    public LoginPage(
+        LoginViewModel viewModel,
+        IServiceProvider serviceProvider)
     {
         InitializeComponent();
 
-        _viewModel = new LoginViewModel();
+        _viewModel = viewModel;
+        _serviceProvider = serviceProvider;
+
         _viewModel.PropertyChanged += OnViewModelPropertyChanged;
 
         BindingContext = _viewModel;
@@ -31,7 +37,8 @@ public partial class LoginPage : ContentPage
 
             if (window != null)
             {
-                window.Page = new AppShell();
+                window.Page =
+                    _serviceProvider.GetRequiredService<AppShell>();
             }
         }
     }

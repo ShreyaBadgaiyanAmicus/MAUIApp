@@ -7,13 +7,15 @@ public partial class NewInspectionPage : ContentPage
 {
     private readonly NewInspectionViewModel _viewModel;
 
-    public NewInspectionPage()
+    public NewInspectionPage(NewInspectionViewModel viewModel)
     {
         InitializeComponent();
 
-        _viewModel = new NewInspectionViewModel();
+        // Receive the ViewModel through dependency injection.
+        _viewModel = viewModel;
         BindingContext = _viewModel;
 
+        // Subscribe to ViewModel events.
         _viewModel.InspectionSaved += OnInspectionSaved;
         _viewModel.CancelRequested += OnCancelRequested;
     }
@@ -42,6 +44,7 @@ public partial class NewInspectionPage : ContentPage
 
     private async Task CloseModalAsync()
     {
+        // Unsubscribe from events before closing the page.
         _viewModel.InspectionSaved -= OnInspectionSaved;
         _viewModel.CancelRequested -= OnCancelRequested;
 

@@ -1,19 +1,44 @@
 
 using InspectorManagementApplication.Models;
 using InspectorManagementApplication.ViewModels;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace InspectorManagementApplication.Views;
 
 public partial class InspectionListPage : ContentPage
 {
+    private readonly IServiceProvider _serviceProvider;
+
     public InspectionListViewModel ViewModel { get; }
 
-    public InspectionListPage()
+    public InspectionListPage(
+        InspectionListViewModel viewModel,
+        IServiceProvider serviceProvider)
     {
         InitializeComponent();
 
-        ViewModel = new InspectionListViewModel();
+        ViewModel = viewModel;
+        _serviceProvider = serviceProvider;
+
         BindingContext = ViewModel;
+    }
+
+    // Subscribe to sync events and reload local data whenever the page appears.
+    protected override void OnAppearing()
+    {
+        base.OnAppearing();
+
+        ViewModel.SubscribeToSyncEventsAgain();
+
+        ViewModel.LoadInspectionsCommand.Execute(null);
+    }
+
+    // Unsubscribe while the page is hidden to avoid unnecessary event handling.
+    protected override void OnDisappearing()
+    {
+        ViewModel.UnsubscribeFromSyncEvents();
+
+        base.OnDisappearing();
     }
 
     // CollectionView selection handler.
@@ -55,12 +80,14 @@ public partial class InspectionListPage : ContentPage
             $"{nameof(InspectionDetailPage)}?inspectionId={inspection.Id}");
     }
 
-    // Open New Inspection as a modal.
+    // Open New Inspection as a modal using dependency injection.
     private async void OnNewInspectionClicked(
         object? sender,
         EventArgs e)
     {
-        await Navigation.PushModalAsync(
-            new NewInspectionPage());
+        NewInspectionPage newInspectionPage =
+            _serviceProvider.GetRequiredService<NewInspectionPage>();
+
+        await Navigation.PushModalAsync(newInspectionPage);
     }
 }
