@@ -4,29 +4,22 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     x:Class="InspectorManagementApplication.Views.InspectionDetailPage"
     Title="Inspection Details"
-    BackgroundColor="#F4F6F9"
+    BackgroundColor="{StaticResource Gray100}"
     SafeAreaEdges="All">
 
     <ScrollView>
         <VerticalStackLayout
-            Padding="20"
-            Spacing="16">
+            Padding="{StaticResource PagePadding}"
+            Spacing="{StaticResource SectionSpacing}">
 
             <!-- Inspection Information -->
-            <Border
-                BackgroundColor="White"
-                Stroke="#E2E8F0"
-                StrokeThickness="1"
-                StrokeShape="RoundRectangle 14"
-                Padding="18">
+            <Border Style="{StaticResource InspectionDetailCardStyle}">
 
                 <VerticalStackLayout Spacing="14">
 
                     <Label
                         Text="{Binding Inspection.Title}"
-                        FontSize="21"
-                        FontAttributes="Bold"
-                        TextColor="#1E293B" />
+                        Style="{StaticResource InspectionDetailTitleStyle}" />
 
                     <Label
                         Text="{Binding Inspection.SiteName}"
@@ -41,36 +34,31 @@
                     <VerticalStackLayout Spacing="4">
                         <Label
                             Text="INSPECTION ID"
-                            FontSize="11"
-                            FontAttributes="Bold"
-                            TextColor="#64748B" />
+                            Style="{StaticResource InspectionDetailFieldLabelStyle}" />
 
                         <Label
                             Text="{Binding Inspection.Id}"
-                            FontSize="14"
-                            TextColor="#1E293B" />
+                            Style="{StaticResource InspectionDetailValueStyle}" />
                     </VerticalStackLayout>
 
                     <!-- Synchronization Status -->
                     <VerticalStackLayout Spacing="4">
                         <Label
                             Text="SYNCHRONIZATION"
-                            FontSize="11"
-                            FontAttributes="Bold"
-                            TextColor="#64748B" />
+                            Style="{StaticResource InspectionDetailFieldLabelStyle}" />
 
                         <Label
                             Text="Saved locally · Pending sync"
                             FontSize="13"
                             FontAttributes="Bold"
-                            TextColor="#946B19"
+                            TextColor="{StaticResource StatusPending}"
                             IsVisible="{Binding Inspection.PendingSync}" />
 
                         <Label
                             Text="Synchronized with server"
                             FontSize="13"
                             FontAttributes="Bold"
-                            TextColor="#47765B"
+                            TextColor="{StaticResource StatusCompleted}"
                             IsVisible="False">
 
                             <Label.Triggers>
@@ -92,14 +80,12 @@
                     <VerticalStackLayout Spacing="4">
                         <Label
                             Text="STATUS"
-                            FontSize="11"
-                            FontAttributes="Bold"
-                            TextColor="#64748B" />
+                            Style="{StaticResource InspectionDetailFieldLabelStyle}" />
 
                         <Border
                             HorizontalOptions="Start"
                             Padding="10,5"
-                            BackgroundColor="#E8F1F8"
+                            BackgroundColor="{StaticResource StatusInProgressBackground}"
                             StrokeThickness="0"
                             StrokeShape="RoundRectangle 7">
 
@@ -108,50 +94,50 @@
                                     TargetType="Border"
                                     Binding="{Binding Inspection.Status}"
                                     Value="Pending">
-                                    <Setter Property="BackgroundColor" Value="#FFF3D9" />
+                                    <Setter Property="BackgroundColor" Value="{StaticResource StatusPendingBackground}" />
                                 </DataTrigger>
 
                                 <DataTrigger
                                     TargetType="Border"
                                     Binding="{Binding Inspection.Status}"
                                     Value="In Progress">
-                                    <Setter Property="BackgroundColor" Value="#E8F1F8" />
+                                    <Setter Property="BackgroundColor" Value="{StaticResource StatusInProgressBackground}" />
                                 </DataTrigger>
 
                                 <DataTrigger
                                     TargetType="Border"
                                     Binding="{Binding Inspection.Status}"
                                     Value="Completed">
-                                    <Setter Property="BackgroundColor" Value="#E8F3EC" />
+                                    <Setter Property="BackgroundColor" Value="{StaticResource StatusCompletedBackground}" />
                                 </DataTrigger>
                             </Border.Triggers>
 
                             <Label
                                 Text="{Binding Inspection.Status}"
-                                FontSize="12"
+                                FontSize="{StaticResource BadgeFontSize}"
                                 FontAttributes="Bold"
-                                TextColor="#356B91">
+                                TextColor="{StaticResource StatusInProgress}">
 
                                 <Label.Triggers>
                                     <DataTrigger
                                         TargetType="Label"
                                         Binding="{Binding Inspection.Status}"
                                         Value="Pending">
-                                        <Setter Property="TextColor" Value="#946B19" />
+                                        <Setter Property="TextColor" Value="{StaticResource StatusPending}" />
                                     </DataTrigger>
 
                                     <DataTrigger
                                         TargetType="Label"
                                         Binding="{Binding Inspection.Status}"
                                         Value="In Progress">
-                                        <Setter Property="TextColor" Value="#356B91" />
+                                        <Setter Property="TextColor" Value="{StaticResource StatusInProgress}" />
                                     </DataTrigger>
 
                                     <DataTrigger
                                         TargetType="Label"
                                         Binding="{Binding Inspection.Status}"
                                         Value="Completed">
-                                        <Setter Property="TextColor" Value="#47765B" />
+                                        <Setter Property="TextColor" Value="{StaticResource StatusCompleted}" />
                                     </DataTrigger>
                                 </Label.Triggers>
                             </Label>
@@ -162,14 +148,12 @@
                     <VerticalStackLayout Spacing="4">
                         <Label
                             Text="PRIORITY"
-                            FontSize="11"
-                            FontAttributes="Bold"
-                            TextColor="#64748B" />
+                            Style="{StaticResource InspectionDetailFieldLabelStyle}" />
 
                         <Border
                             HorizontalOptions="Start"
                             Padding="10,5"
-                            BackgroundColor="#FFF3D9"
+                            BackgroundColor="{StaticResource PriorityMediumBackground}"
                             StrokeThickness="0"
                             StrokeShape="RoundRectangle 7">
 
@@ -178,50 +162,50 @@
                                     TargetType="Border"
                                     Binding="{Binding Inspection.Priority}"
                                     Value="High">
-                                    <Setter Property="BackgroundColor" Value="#FCE9E7" />
+                                    <Setter Property="BackgroundColor" Value="{StaticResource PriorityHighBackground}" />
                                 </DataTrigger>
 
                                 <DataTrigger
                                     TargetType="Border"
                                     Binding="{Binding Inspection.Priority}"
                                     Value="Medium">
-                                    <Setter Property="BackgroundColor" Value="#FFF3D9" />
+                                    <Setter Property="BackgroundColor" Value="{StaticResource PriorityMediumBackground}" />
                                 </DataTrigger>
 
                                 <DataTrigger
                                     TargetType="Border"
                                     Binding="{Binding Inspection.Priority}"
                                     Value="Low">
-                                    <Setter Property="BackgroundColor" Value="#E8F1F8" />
+                                    <Setter Property="BackgroundColor" Value="{StaticResource PriorityLowBackground}" />
                                 </DataTrigger>
                             </Border.Triggers>
 
                             <Label
                                 Text="{Binding Inspection.Priority}"
-                                FontSize="12"
+                                FontSize="{StaticResource BadgeFontSize}"
                                 FontAttributes="Bold"
-                                TextColor="#946B19">
+                                TextColor="{StaticResource PriorityMedium}">
 
                                 <Label.Triggers>
                                     <DataTrigger
                                         TargetType="Label"
                                         Binding="{Binding Inspection.Priority}"
                                         Value="High">
-                                        <Setter Property="TextColor" Value="#B84D45" />
+                                        <Setter Property="TextColor" Value="{StaticResource PriorityHigh}" />
                                     </DataTrigger>
 
                                     <DataTrigger
                                         TargetType="Label"
                                         Binding="{Binding Inspection.Priority}"
                                         Value="Medium">
-                                        <Setter Property="TextColor" Value="#946B19" />
+                                        <Setter Property="TextColor" Value="{StaticResource PriorityMedium}" />
                                     </DataTrigger>
 
                                     <DataTrigger
                                         TargetType="Label"
                                         Binding="{Binding Inspection.Priority}"
                                         Value="Low">
-                                        <Setter Property="TextColor" Value="#356B91" />
+                                        <Setter Property="TextColor" Value="{StaticResource PriorityLow}" />
                                     </DataTrigger>
                                 </Label.Triggers>
                             </Label>
@@ -236,64 +220,44 @@
                     <VerticalStackLayout Spacing="4">
                         <Label
                             Text="SCHEDULED ON"
-                            FontSize="11"
-                            FontAttributes="Bold"
-                            TextColor="#64748B" />
+                            Style="{StaticResource InspectionDetailFieldLabelStyle}" />
 
                         <Label
                             Text="{Binding Inspection.ScheduledOn, StringFormat='{0:dd MMM yyyy}'}"
-                            FontSize="14"
-                            TextColor="#1E293B" />
+                            Style="{StaticResource InspectionDetailValueStyle}" />
                     </VerticalStackLayout>
 
                 </VerticalStackLayout>
             </Border>
 
             <!-- Inspector Information -->
-            <Border
-                BackgroundColor="White"
-                Stroke="#E2E8F0"
-                StrokeThickness="1"
-                StrokeShape="RoundRectangle 14"
-                Padding="18">
+            <Border Style="{StaticResource InspectionDetailCardStyle}">
 
                 <VerticalStackLayout Spacing="10">
 
                     <Label
                         Text="Inspector Information"
-                        FontSize="16"
-                        FontAttributes="Bold"
-                        TextColor="#334155" />
+                        Style="{StaticResource InspectionDetailSectionTitleStyle}" />
 
                     <Label
                         Text="INSPECTOR NAME"
-                        FontSize="11"
-                        FontAttributes="Bold"
-                        TextColor="#64748B" />
+                        Style="{StaticResource InspectionDetailFieldLabelStyle}" />
 
                     <Label
                         Text="{Binding Inspection.InspectorName, TargetNullValue='Not assigned'}"
-                        FontSize="14"
-                        TextColor="#1E293B" />
+                        Style="{StaticResource InspectionDetailValueStyle}" />
 
                 </VerticalStackLayout>
             </Border>
 
             <!-- Inspection Notes -->
-            <Border
-                BackgroundColor="White"
-                Stroke="#E2E8F0"
-                StrokeThickness="1"
-                StrokeShape="RoundRectangle 14"
-                Padding="18">
+            <Border Style="{StaticResource InspectionDetailCardStyle}">
 
                 <VerticalStackLayout Spacing="12">
 
                     <Label
                         Text="Inspection Notes"
-                        FontSize="16"
-                        FontAttributes="Bold"
-                        TextColor="#334155" />
+                        Style="{StaticResource InspectionDetailSectionTitleStyle}" />
 
                     <!-- Display existing notes -->
                     <Label
@@ -316,8 +280,8 @@
                     <!-- Empty notes message -->
                     <Label
                         Text="No notes added yet."
-                        FontSize="13"
-                        TextColor="#94A3B8"
+                        FontSize="{StaticResource CaptionFontSize}"
+                        TextColor="{StaticResource Gray400}"
                         IsVisible="False">
 
                         <Label.Triggers>
@@ -335,9 +299,9 @@
                     <Button
                         Text="Add Notes"
                         Command="{Binding StartEditingNotesCommand}"
-                        BackgroundColor="#365F8D"
-                        TextColor="White"
-                        CornerRadius="8"
+                        BackgroundColor="{StaticResource Primary}"
+                        TextColor="{StaticResource White}"
+                        CornerRadius="{StaticResource SmallCornerRadius}"
                         HeightRequest="46"
                         IsVisible="False">
 
@@ -355,15 +319,15 @@
                     <!-- Edit and Delete buttons -->
                     <Grid
                         ColumnDefinitions="*,*"
-                        ColumnSpacing="10">
+                        ColumnSpacing="{StaticResource CompactControlSpacing}">
 
                         <Button
                             Grid.Column="0"
                             Text="Edit Notes"
                             Command="{Binding StartEditingNotesCommand}"
-                            BackgroundColor="#E8F1F8"
-                            TextColor="#365F8D"
-                            CornerRadius="8"
+                            BackgroundColor="{StaticResource PriorityLowBackground}"
+                            TextColor="{StaticResource Primary}"
+                            CornerRadius="{StaticResource SmallCornerRadius}"
                             HeightRequest="44"
                             IsVisible="False">
 
@@ -382,9 +346,9 @@
                             Grid.Column="1"
                             Text="Delete Notes"
                             Command="{Binding DeleteNotesCommand}"
-                            BackgroundColor="#FCE9E7"
-                            TextColor="#B84D45"
-                            CornerRadius="8"
+                            BackgroundColor="{StaticResource PriorityHighBackground}"
+                            TextColor="{StaticResource PriorityHigh}"
+                            CornerRadius="{StaticResource SmallCornerRadius}"
                             HeightRequest="44"
                             IsVisible="False">
 
@@ -407,9 +371,9 @@
                         Placeholder="Enter inspection notes..."
                         AutoSize="TextChanges"
                         MinimumHeightRequest="120"
-                        FontSize="14"
-                        TextColor="#1E293B"
-                        BackgroundColor="#F8FAFC"
+                        FontSize="{StaticResource InspectionDetailBodyFontSize}"
+                        TextColor="{StaticResource Gray900}"
+                        BackgroundColor="{StaticResource Gray50}"
                         IsVisible="False">
 
                         <Editor.Triggers>
@@ -425,15 +389,15 @@
                     <!-- Save and Cancel buttons -->
                     <Grid
                         ColumnDefinitions="*,*"
-                        ColumnSpacing="10">
+                        ColumnSpacing="{StaticResource CompactControlSpacing}">
 
                         <Button
                             Grid.Column="0"
                             Text="Save"
                             Command="{Binding SaveNotesCommand}"
-                            BackgroundColor="#365F8D"
-                            TextColor="White"
-                            CornerRadius="8"
+                            BackgroundColor="{StaticResource Primary}"
+                            TextColor="{StaticResource White}"
+                            CornerRadius="{StaticResource SmallCornerRadius}"
                             HeightRequest="44"
                             IsVisible="False">
 
@@ -451,9 +415,9 @@
                             Grid.Column="1"
                             Text="Cancel"
                             Command="{Binding CancelEditingNotesCommand}"
-                            BackgroundColor="#E2E8F0"
-                            TextColor="#334155"
-                            CornerRadius="8"
+                            BackgroundColor="{StaticResource Gray200}"
+                            TextColor="{StaticResource Slate700}"
+                            CornerRadius="{StaticResource SmallCornerRadius}"
                             HeightRequest="44"
                             IsVisible="False">
 

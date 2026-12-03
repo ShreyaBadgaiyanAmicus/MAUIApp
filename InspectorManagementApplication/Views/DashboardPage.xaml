@@ -2,6 +2,7 @@
 <ContentPage
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:InspectorManagementApplication.Views.Controls"
     x:Class="InspectorManagementApplication.Views.DashboardPage"
     Title="Dashboard"
     SafeAreaEdges="All"
@@ -9,15 +10,16 @@
 
     <ContentPage.ToolbarItems>
         <ToolbarItem
-            Text="Profile"
+            Text="Logout"
+            IconImageSource="tab_logout.svg"
             Order="Primary"
             Priority="0"
-            Clicked="OnProfileClicked" />
+            Clicked="OnLogoutClicked" />
     </ContentPage.ToolbarItems>
 
     <ScrollView>
         <VerticalStackLayout
-            Padding="{StaticResource SmallPadding}"
+            Padding="{StaticResource DashboardPagePadding}"
             Spacing="{StaticResource LargeSpacing}">
 
             <!-- Dashboard Header -->
@@ -51,7 +53,7 @@
                                 FontSize="{StaticResource CaptionFontSize}"
                                 TextColor="{StaticResource Gray500}" />
                             <Label
-                                Text="24"
+                                Text="{Binding TotalInspections}"
                                 FontSize="{StaticResource DashboardValueFontSize}"
                                 FontAttributes="Bold"
                                 TextColor="{StaticResource Primary}" />
@@ -69,7 +71,7 @@
                                 FontSize="{StaticResource CaptionFontSize}"
                                 TextColor="{StaticResource Gray500}" />
                             <Label
-                                Text="8"
+                                Text="{Binding PendingInspections}"
                                 FontSize="{StaticResource DashboardValueFontSize}"
                                 FontAttributes="Bold"
                                 TextColor="{StaticResource StatusPending}" />
@@ -87,7 +89,7 @@
                                 FontSize="{StaticResource CaptionFontSize}"
                                 TextColor="{StaticResource Gray500}" />
                             <Label
-                                Text="10"
+                                Text="{Binding InProgressInspections}"
                                 FontSize="{StaticResource DashboardValueFontSize}"
                                 FontAttributes="Bold"
                                 TextColor="{StaticResource StatusInProgress}" />
@@ -105,7 +107,7 @@
                                 FontSize="{StaticResource CaptionFontSize}"
                                 TextColor="{StaticResource Gray500}" />
                             <Label
-                                Text="6"
+                                Text="{Binding CompletedInspections}"
                                 FontSize="{StaticResource DashboardValueFontSize}"
                                 FontAttributes="Bold"
                                 TextColor="{StaticResource StatusCompleted}" />
@@ -148,220 +150,61 @@
                         VerticalOptions="Center" />
                 </Grid>
 
-                <!-- Inspection 1 -->
-                <Border Style="{StaticResource CardBorderStyle}">
-                    <VerticalStackLayout Spacing="{StaticResource SmallSpacing}">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <Label
-                                Text="Safety Equipment Inspection"
-                                Grid.Column="0"
-                                FontSize="{StaticResource BodyFontSize}"
-                                FontAttributes="Bold"
-                                TextColor="{StaticResource Gray900}"
-                                VerticalOptions="Center" />
+                <VerticalStackLayout
+                    Spacing="{StaticResource SmallSpacing}"
+                    BindableLayout.ItemsSource="{Binding TopInspections}">
 
-                            <Label
-                                Grid.Column="1"
-                                Text="High"
-                                FontSize="{StaticResource SmallFontSize}"
-                                FontAttributes="Bold"
-                                TextColor="{StaticResource PriorityHigh}"
-                                BackgroundColor="{StaticResource PriorityHighBackground}"
-                                Padding="{StaticResource SmallPadding}"
-                                VerticalOptions="Center" />
-                        </Grid>
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource CardBorderStyle}">
+                                <VerticalStackLayout Spacing="{StaticResource SmallSpacing}">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <Label
+                                            Text="{Binding Title}"
+                                            Grid.Column="0"
+                                            FontSize="{StaticResource BodyFontSize}"
+                                            FontAttributes="Bold"
+                                            TextColor="{StaticResource Gray900}"
+                                            LineBreakMode="TailTruncation"
+                                            VerticalOptions="Center" />
 
-                        <Label
-                            Text="Pune Industrial Site"
-                            FontSize="{StaticResource CaptionFontSize}"
-                            TextColor="{StaticResource Gray500}" />
+                                        <Label
+                                            Grid.Column="1"
+                                            Text="{Binding Priority}"
+                                            FontSize="{StaticResource SmallFontSize}"
+                                            FontAttributes="Bold"
+                                            TextColor="{StaticResource Primary}"
+                                            BackgroundColor="{StaticResource SoftPrimaryBackground}"
+                                            Padding="{StaticResource SmallPadding}"
+                                            VerticalOptions="Center" />
+                                    </Grid>
 
-                        <Grid ColumnDefinitions="*,Auto">
-                            <Label
-                                Text="10:00 AM"
-                                FontSize="{StaticResource CaptionFontSize}"
-                                TextColor="{StaticResource Gray500}" />
-                            <Label
-                                Grid.Column="1"
-                                Text="Pending"
-                                FontSize="{StaticResource CaptionFontSize}"
-                                FontAttributes="Bold"
-                                TextColor="{StaticResource StatusPending}" />
-                        </Grid>
-                    </VerticalStackLayout>
-                </Border>
+                                    <Label
+                                        Text="{Binding SiteName}"
+                                        FontSize="{StaticResource CaptionFontSize}"
+                                        TextColor="{StaticResource Gray500}" />
 
-                <!-- Inspection 2 -->
-                <Border Style="{StaticResource CardBorderStyle}">
-                    <VerticalStackLayout Spacing="{StaticResource SmallSpacing}">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <Label
-                                Text="Building Maintenance Check"
-                                Grid.Column="0"
-                                FontSize="{StaticResource BodyFontSize}"
-                                FontAttributes="Bold"
-                                TextColor="{StaticResource Gray900}"
-                                VerticalOptions="Center" />
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <Label
+                                            Text="{Binding ScheduledOn, StringFormat='{0:dd MMM yyyy, hh:mm tt}'}"
+                                            FontSize="{StaticResource CaptionFontSize}"
+                                            TextColor="{StaticResource Gray500}" />
+                                        <controls:StatusBadge
+                                            Grid.Column="1"
+                                            Status="{Binding Status}"
+                                            VerticalOptions="Center" />
+                                    </Grid>
+                                </VerticalStackLayout>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
 
-                            <Label
-                                Grid.Column="1"
-                                Text="Medium"
-                                FontSize="{StaticResource SmallFontSize}"
-                                FontAttributes="Bold"
-                                TextColor="{StaticResource PriorityMedium}"
-                                BackgroundColor="{StaticResource PriorityMediumBackground}"
-                                Padding="{StaticResource SmallPadding}"
-                                VerticalOptions="Center" />
-                        </Grid>
-
-                        <Label
-                            Text="Mumbai Office"
-                            FontSize="{StaticResource CaptionFontSize}"
-                            TextColor="{StaticResource Gray500}" />
-
-                        <Grid ColumnDefinitions="*,Auto">
-                            <Label
-                                Text="02:00 PM"
-                                FontSize="{StaticResource CaptionFontSize}"
-                                TextColor="{StaticResource Gray500}" />
-                            <Label
-                                Grid.Column="1"
-                                Text="In Progress"
-                                FontSize="{StaticResource CaptionFontSize}"
-                                FontAttributes="Bold"
-                                TextColor="{StaticResource StatusInProgress}" />
-                        </Grid>
-                    </VerticalStackLayout>
-                </Border>
-
-                <!-- Inspection 3 -->
-                <Border Style="{StaticResource CardBorderStyle}">
-                    <VerticalStackLayout Spacing="{StaticResource SmallSpacing}">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <Label
-                                Text="Fire Safety Inspection"
-                                Grid.Column="0"
-                                FontSize="{StaticResource BodyFontSize}"
-                                FontAttributes="Bold"
-                                TextColor="{StaticResource Gray900}"
-                                VerticalOptions="Center" />
-
-                            <Label
-                                Grid.Column="1"
-                                Text="High"
-                                FontSize="{StaticResource SmallFontSize}"
-                                FontAttributes="Bold"
-                                TextColor="{StaticResource PriorityHigh}"
-                                BackgroundColor="{StaticResource PriorityHighBackground}"
-                                Padding="{StaticResource SmallPadding}"
-                                VerticalOptions="Center" />
-                        </Grid>
-
-                        <Label
-                            Text="Chennai Warehouse"
-                            FontSize="{StaticResource CaptionFontSize}"
-                            TextColor="{StaticResource Gray500}" />
-
-                        <Grid ColumnDefinitions="*,Auto">
-                            <Label
-                                Text="03:30 PM"
-                                FontSize="{StaticResource CaptionFontSize}"
-                                TextColor="{StaticResource Gray500}" />
-                            <Label
-                                Grid.Column="1"
-                                Text="Completed"
-                                FontSize="{StaticResource CaptionFontSize}"
-                                FontAttributes="Bold"
-                                TextColor="{StaticResource StatusCompleted}" />
-                        </Grid>
-                    </VerticalStackLayout>
-                </Border>
-
-                <!-- Inspection 4 -->
-                <Border Style="{StaticResource CardBorderStyle}">
-                    <VerticalStackLayout Spacing="{StaticResource SmallSpacing}">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <Label
-                                Text="Electrical Systems Check"
-                                Grid.Column="0"
-                                FontSize="{StaticResource BodyFontSize}"
-                                FontAttributes="Bold"
-                                TextColor="{StaticResource Gray900}"
-                                VerticalOptions="Center" />
-
-                            <Label
-                                Grid.Column="1"
-                                Text="Low"
-                                FontSize="{StaticResource SmallFontSize}"
-                                FontAttributes="Bold"
-                                TextColor="{StaticResource PriorityLow}"
-                                BackgroundColor="{StaticResource PriorityLowBackground}"
-                                Padding="{StaticResource SmallPadding}"
-                                VerticalOptions="Center" />
-                        </Grid>
-
-                        <Label
-                            Text="Bengaluru Office"
-                            FontSize="{StaticResource CaptionFontSize}"
-                            TextColor="{StaticResource Gray500}" />
-
-                        <Grid ColumnDefinitions="*,Auto">
-                            <Label
-                                Text="04:30 PM"
-                                FontSize="{StaticResource CaptionFontSize}"
-                                TextColor="{StaticResource Gray500}" />
-                            <Label
-                                Grid.Column="1"
-                                Text="Pending"
-                                FontSize="{StaticResource CaptionFontSize}"
-                                FontAttributes="Bold"
-                                TextColor="{StaticResource StatusPending}" />
-                        </Grid>
-                    </VerticalStackLayout>
-                </Border>
-
-                <!-- Inspection 5 -->
-                <Border Style="{StaticResource CardBorderStyle}">
-                    <VerticalStackLayout Spacing="{StaticResource SmallSpacing}">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <Label
-                                Text="Quality Compliance Audit"
-                                Grid.Column="0"
-                                FontSize="{StaticResource BodyFontSize}"
-                                FontAttributes="Bold"
-                                TextColor="{StaticResource Gray900}"
-                                VerticalOptions="Center" />
-
-                            <Label
-                                Grid.Column="1"
-                                Text="Medium"
-                                FontSize="{StaticResource SmallFontSize}"
-                                FontAttributes="Bold"
-                                TextColor="{StaticResource PriorityMedium}"
-                                BackgroundColor="{StaticResource PriorityMediumBackground}"
-                                Padding="{StaticResource SmallPadding}"
-                                VerticalOptions="Center" />
-                        </Grid>
-
-                        <Label
-                            Text="Hyderabad Facility"
-                            FontSize="{StaticResource CaptionFontSize}"
-                            TextColor="{StaticResource Gray500}" />
-
-                        <Grid ColumnDefinitions="*,Auto">
-                            <Label
-                                Text="05:30 PM"
-                                FontSize="{StaticResource CaptionFontSize}"
-                                TextColor="{StaticResource Gray500}" />
-                            <Label
-                                Grid.Column="1"
-                                Text="In Progress"
-                                FontSize="{StaticResource CaptionFontSize}"
-                                FontAttributes="Bold"
-                                TextColor="{StaticResource StatusInProgress}" />
-                        </Grid>
-                    </VerticalStackLayout>
-                </Border>
+                <Label
+                    Text="No inspections available."
+                    FontSize="{StaticResource CaptionFontSize}"
+                    TextColor="{StaticResource Gray500}"
+                    IsVisible="{Binding HasTopInspections, Converter={StaticResource InverseBooleanConverter}}" />
 
             </VerticalStackLayout>
         </VerticalStackLayout>

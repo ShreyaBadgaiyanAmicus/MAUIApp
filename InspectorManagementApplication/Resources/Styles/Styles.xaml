@@ -257,6 +257,42 @@
         <Setter Property="Padding" Value="{StaticResource CompactPadding}" />
     </Style>
 
+    <!-- Inspection Detail -->
+    <Style x:Key="InspectionDetailCardStyle" TargetType="Border">
+        <Setter Property="BackgroundColor" Value="{StaticResource White}" />
+        <Setter Property="Stroke" Value="{StaticResource Gray200}" />
+        <Setter Property="StrokeThickness" Value="1" />
+        <Setter Property="StrokeShape">
+            <Setter.Value>
+                <RoundRectangle CornerRadius="{StaticResource InspectionDetailCardCornerRadius}" />
+            </Setter.Value>
+        </Setter>
+        <Setter Property="Padding" Value="{StaticResource InspectionDetailCardPadding}" />
+    </Style>
+
+    <Style x:Key="InspectionDetailTitleStyle" TargetType="Label">
+        <Setter Property="FontSize" Value="{StaticResource InspectionDetailTitleFontSize}" />
+        <Setter Property="FontAttributes" Value="Bold" />
+        <Setter Property="TextColor" Value="{StaticResource Gray900}" />
+    </Style>
+
+    <Style x:Key="InspectionDetailSectionTitleStyle" TargetType="Label">
+        <Setter Property="FontSize" Value="{StaticResource CardTitleFontSize}" />
+        <Setter Property="FontAttributes" Value="Bold" />
+        <Setter Property="TextColor" Value="{StaticResource Slate700}" />
+    </Style>
+
+    <Style x:Key="InspectionDetailFieldLabelStyle" TargetType="Label">
+        <Setter Property="FontSize" Value="{StaticResource SmallFontSize}" />
+        <Setter Property="FontAttributes" Value="Bold" />
+        <Setter Property="TextColor" Value="{StaticResource Gray500}" />
+    </Style>
+
+    <Style x:Key="InspectionDetailValueStyle" TargetType="Label">
+        <Setter Property="FontSize" Value="{StaticResource InspectionDetailBodyFontSize}" />
+        <Setter Property="TextColor" Value="{StaticResource Gray900}" />
+    </Style>
+
     <!-- Section Heading -->
     <Style x:Key="SectionHeadingStyle" TargetType="Label">
         <Setter Property="FontFamily" Value="{StaticResource SemiBoldFont}" />

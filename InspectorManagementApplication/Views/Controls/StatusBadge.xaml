@@ -7,8 +7,11 @@
     <Border
         x:Name="BadgeBorder"
         Padding="{StaticResource SmallPadding}"
-        StrokeThickness="0"
-        StrokeShape="RoundRectangle 8">
+        StrokeThickness="0">
+
+        <Border.StrokeShape>
+            <RoundRectangle CornerRadius="{StaticResource SmallCornerRadius}" />
+        </Border.StrokeShape>
 
         <Label
             x:Name="StatusLabel"

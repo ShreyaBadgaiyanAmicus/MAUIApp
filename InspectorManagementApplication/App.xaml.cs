@@ -28,23 +28,23 @@ public partial class App : Application
     {
         ContentPage loadingPage = new()
         {
-            BackgroundColor = Color.FromArgb("#F4F6F9"),
+            BackgroundColor = (Color)Resources["Gray100"],
             Content = new VerticalStackLayout
             {
                 VerticalOptions = LayoutOptions.Center,
                 HorizontalOptions = LayoutOptions.Center,
-                Spacing = 12,
+                Spacing = (double)Resources["MediumSpacing"],
                 Children =
                 {
                     new ActivityIndicator
                     {
                         IsRunning = true,
-                        Color = Color.FromArgb("#365F8D")
+                        Color = (Color)Resources["Primary"]
                     },
                     new Label
                     {
                         Text = "Checking your session...",
-                        TextColor = Color.FromArgb("#334155")
+                        TextColor = (Color)Resources["Slate700"]
                     }
                 }
             }

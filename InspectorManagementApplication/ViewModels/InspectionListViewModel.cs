@@ -17,10 +17,11 @@ public class InspectionListViewModel : BaseViewModel
     private readonly IApiService? _apiService;
     private readonly InspectionSyncService? _syncService;
 
-    // Prevent overlapping API refresh operations.
+    // Prevent automatic and manual refreshes from overlapping.
     private readonly SemaphoreSlim _refreshLock = new(1, 1);
 
     private bool _isBusy;
+    private bool _isPullToRefreshing;
     private bool _isCollectionViewVisible = true;
     private bool _isListViewVisible;
     private bool _hasInspections;
@@ -46,6 +47,7 @@ public class InspectionListViewModel : BaseViewModel
     };
 
     public AsyncRelayCommand LoadInspectionsCommand { get; private set; } = null!;
+    public AsyncRelayCommand PullToRefreshCommand { get; private set; } = null!;
     public AsyncRelayCommand ExportCommand { get; private set; } = null!;
     public AsyncRelayCommand ImportCommand { get; private set; } = null!;
 
@@ -65,6 +67,13 @@ public class InspectionListViewModel : BaseViewModel
                 ImportCommand.NotifyCanExecuteChanged();
             }
         }
+    }
+
+    // Controls only the manual pull-to-refresh indicator.
+    public bool IsPullToRefreshing
+    {
+        get => _isPullToRefreshing;
+        set => SetProperty(ref _isPullToRefreshing, value);
     }
 
     public bool IsCollectionViewVisible
@@ -147,7 +156,6 @@ public class InspectionListViewModel : BaseViewModel
         set => SetProperty(ref _refreshStatusMessage, value);
     }
 
-    // Main constructor used by dependency injection.
     public InspectionListViewModel(
         IInspectionRepository repository,
         InspectionFileService fileService,
@@ -217,6 +225,9 @@ public class InspectionListViewModel : BaseViewModel
             LoadInspectionsAsync,
             () => !IsBusy);
 
+        PullToRefreshCommand = new AsyncRelayCommand(
+            PullToRefreshAsync);
+
         ExportCommand = new AsyncRelayCommand(
             ExportInspectionsAsync,
             () => !IsBusy);
@@ -278,9 +289,7 @@ public class InspectionListViewModel : BaseViewModel
             SyncStatusMessage = _syncService.SyncStatusMessage;
 
             if (wasSyncing && !IsSyncing)
-            {
                 _ = ReloadAfterSyncAsync();
-            }
         });
     }
 
@@ -347,17 +356,14 @@ public class InspectionListViewModel : BaseViewModel
         HasInspections = filteredInspections.Count > 0;
 
         foreach (Inspection inspection in filteredInspections)
-        {
             Inspections.Add(inspection);
-        }
     }
 
-    // Load local data first, then refresh from the API in the background.
+    // Page opening: load local data immediately, then synchronize and refresh silently.
     public async Task LoadInspectionsAsync()
     {
         try
         {
-            IsBusy = true;
             FileOperationMessage = string.Empty;
 
             await LoadFromLocalDatabaseAsync();
@@ -370,11 +376,8 @@ public class InspectionListViewModel : BaseViewModel
             RefreshStatusMessage =
                 "Unable to load locally saved inspections.";
         }
-        finally
-        {
-            IsBusy = false;
-        }
 
+        // Run network operations in the background without showing a loader.
         _ = RefreshFromApiInBackgroundAsync();
     }
 
@@ -388,14 +391,56 @@ public class InspectionListViewModel : BaseViewModel
         ApplyFilter();
     }
 
-    // Refresh server records without overwriting pending local changes.
+    // Manual pull-to-refresh.
+    private async Task PullToRefreshAsync()
+    {
+        await _refreshLock.WaitAsync();
+
+        try
+        {
+            IsPullToRefreshing = true;
+
+            if (_apiService == null)
+            {
+                RefreshStatusMessage = "API service is unavailable.";
+                return;
+            }
+
+            if (IsOffline)
+            {
+                RefreshStatusMessage =
+                    "Offline. Showing locally saved data.";
+                return;
+            }
+
+            int count = await RefreshFromApiAsync();
+
+            if (!IsOffline)
+            {
+                RefreshStatusMessage =
+                    $"Data refreshed. {count} server inspection(s) checked.";
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine(
+                $"Manual API refresh failed: {ex.Message}");
+
+            RefreshStatusMessage =
+                "Showing locally saved data. Server refresh is unavailable.";
+        }
+        finally
+        {
+            IsPullToRefreshing = false;
+            _refreshLock.Release();
+        }
+    }
+
+    // Fetch server records and merge them without overwriting pending local changes.
     private async Task<int> RefreshFromApiAsync()
     {
         if (_apiService == null)
-        {
-            throw new InvalidOperationException(
-                "API service is not available.");
-        }
+            throw new InvalidOperationException("API service is not available.");
 
         if (IsOffline)
         {
@@ -408,7 +453,7 @@ public class InspectionListViewModel : BaseViewModel
         if (_syncService?.IsSyncing == true)
         {
             RefreshStatusMessage =
-                "Synchronization is in progress. Server refresh skipped.";
+                "Synchronization is in progress. Showing local data.";
 
             return 0;
         }
@@ -416,58 +461,38 @@ public class InspectionListViewModel : BaseViewModel
         List<Inspection> apiInspections =
             await _apiService.GetInspectionsAsync();
 
-        // Connectivity may have changed while the GET request was running.
-        if (IsOffline)
+        if (IsOffline || _syncService?.IsSyncing == true)
         {
             RefreshStatusMessage =
-                "Connection lost. Showing locally saved data.";
+                "Connection or synchronization state changed. Showing local data.";
 
             return 0;
         }
 
-        if (_syncService?.IsSyncing == true)
-        {
-            RefreshStatusMessage =
-                "Synchronization started. Server refresh skipped.";
+        List<Inspection> localInspections =
+            await _repository.GetAllAsync();
 
-            return 0;
-        }
+        Dictionary<string, Inspection> localByRemoteId = localInspections
+            .Where(item => !string.IsNullOrWhiteSpace(item.RemoteId))
+            .GroupBy(item => item.RemoteId)
+            .ToDictionary(
+                group => group.Key,
+                group => group.First());
 
         foreach (Inspection apiInspection in apiInspections)
         {
-            // Stop processing server records if the network disconnects.
-            if (IsOffline)
-            {
-                RefreshStatusMessage =
-                    "Connection lost. Showing locally saved data.";
-
+            if (IsOffline || _syncService?.IsSyncing == true)
                 break;
-            }
-
-            if (_syncService?.IsSyncing == true)
-            {
-                RefreshStatusMessage =
-                    "Synchronization started. Remaining server records skipped.";
-
-                break;
-            }
 
             if (string.IsNullOrWhiteSpace(apiInspection.RemoteId))
                 continue;
 
-            List<Inspection> localInspections =
-                await _repository.GetAllAsync();
-
-            Inspection? existingInspection = localInspections
-                .FirstOrDefault(
-                    item => item.RemoteId == apiInspection.RemoteId);
-
-            if (existingInspection != null)
+            if (localByRemoteId.TryGetValue(
+                apiInspection.RemoteId,
+                out Inspection? localInspection))
             {
-                Inspection? localInspection =
-                    await _repository.GetByIdAsync(existingInspection.Id);
-
-                if (localInspection == null || localInspection.PendingSync)
+                // Never overwrite locally modified, unsynchronized records.
+                if (localInspection.PendingSync)
                     continue;
 
                 localInspection.Title = apiInspection.Title;
@@ -483,7 +508,10 @@ public class InspectionListViewModel : BaseViewModel
             else
             {
                 apiInspection.PendingSync = false;
+
                 await _repository.AddAsync(apiInspection);
+
+                localByRemoteId[apiInspection.RemoteId] = apiInspection;
             }
         }
 
@@ -492,23 +520,13 @@ public class InspectionListViewModel : BaseViewModel
         return apiInspections.Count;
     }
 
-    // Refresh server data without blocking the local-first screen.
+    // Automatic refresh: synchronize pending changes first, then fetch server records.
     private async Task RefreshFromApiInBackgroundAsync()
     {
         if (_apiService == null)
             return;
 
-        if (IsOffline)
-        {
-            RefreshStatusMessage =
-                "Offline. Showing locally saved data.";
-
-            return;
-        }
-
-        // Do not queue duplicate refresh operations.
-        if (!await _refreshLock.WaitAsync(0))
-            return;
+        await _refreshLock.WaitAsync();
 
         try
         {
@@ -516,15 +534,28 @@ public class InspectionListViewModel : BaseViewModel
             {
                 RefreshStatusMessage =
                     "Offline. Showing locally saved data.";
-
                 return;
             }
 
-            if (_syncService?.IsSyncing == true)
+            // First upload any local changes waiting to be synchronized.
+            if (_syncService != null)
+            {
+                try
+                {
+                    await _syncService.SyncPendingAsync();
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine(
+                        $"Automatic synchronization failed: {ex.Message}");
+                }
+            }
+
+            // The connection may have dropped during synchronization.
+            if (IsOffline)
             {
                 RefreshStatusMessage =
-                    "Synchronization is in progress. Showing local data.";
-
+                    "Offline. Showing locally saved data.";
                 return;
             }
 

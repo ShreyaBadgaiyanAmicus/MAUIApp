@@ -1,4 +1,5 @@
 ﻿
+using System.Collections.ObjectModel;
 using InspectorManagementApplication.Models;
 using InspectorManagementApplication.Repositories;
 
@@ -14,6 +15,15 @@ public class DashboardViewModel : BaseViewModel
     private int _inProgressInspections;
     private int _completedInspections;
     private int _todayInspections;
+    private bool _hasTopInspections;
+
+    public ObservableCollection<Inspection> TopInspections { get; } = new();
+
+    public bool HasTopInspections
+    {
+        get => _hasTopInspections;
+        private set => SetProperty(ref _hasTopInspections, value);
+    }
 
     public int TotalInspections
     {
@@ -68,6 +78,14 @@ public class DashboardViewModel : BaseViewModel
             // Retrieve inspections from the repository.
             List<Inspection> inspections =
                 await _repository.GetAllAsync();
+
+            // Show the first three locally stored inspections from the API data.
+            TopInspections.Clear();
+            foreach (Inspection inspection in inspections.Take(3))
+            {
+                TopInspections.Add(inspection);
+            }
+            HasTopInspections = TopInspections.Count > 0;
 
             // Calculate total inspections.
             TotalInspections = inspections.Count;

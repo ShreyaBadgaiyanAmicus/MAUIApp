@@ -24,6 +24,13 @@
     <Color x:Key="Gray600">#475569</Color>
     <Color x:Key="Gray900">#1E293B</Color>
     <Color x:Key="Gray950">#0F172A</Color>
+    <Color x:Key="Gray50">#F8FAFC</Color>
+    <Color x:Key="Slate700">#334155</Color>
+    <Color x:Key="ErrorColor">#DC5555</Color>
+    <Color x:Key="SoftPrimaryBackground">#DCE5EF</Color>
+    <Color x:Key="OfflineBannerBackground">#FCE8E6</Color>
+    <Color x:Key="OfflineAlert">#B3261E</Color>
+    <Color x:Key="OfflineText">#8C211B</Color>
 
     <!-- Brushes -->
     <SolidColorBrush x:Key="PrimaryBrush" Color="{StaticResource Primary}"/>

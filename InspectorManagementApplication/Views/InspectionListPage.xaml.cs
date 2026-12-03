@@ -23,17 +23,16 @@ public partial class InspectionListPage : ContentPage
         BindingContext = ViewModel;
     }
 
-    // Subscribe to sync events and reload local data whenever the page appears.
     protected override void OnAppearing()
     {
         base.OnAppearing();
 
         ViewModel.SubscribeToSyncEventsAgain();
 
+        // Loads local records first and starts a silent API refresh.
         ViewModel.LoadInspectionsCommand.Execute(null);
     }
 
-    // Unsubscribe while the page is hidden to avoid unnecessary event handling.
     protected override void OnDisappearing()
     {
         ViewModel.UnsubscribeFromSyncEvents();
@@ -41,12 +40,11 @@ public partial class InspectionListPage : ContentPage
         base.OnDisappearing();
     }
 
-    // CollectionView selection handler.
     private async void OnInspectionSelectionChanged(
         object? sender,
         SelectionChangedEventArgs e)
     {
-        var selectedInspection =
+        Inspection? selectedInspection =
             e.CurrentSelection.FirstOrDefault() as Inspection;
 
         if (selectedInspection == null)
@@ -55,32 +53,18 @@ public partial class InspectionListPage : ContentPage
         ViewModel.SelectedInspection = selectedInspection;
 
         await NavigateToDetails(selectedInspection);
+
+        // Clear selection so the same item can be selected again.
+        if (sender is CollectionView collectionView)
+            collectionView.SelectedItem = null;
     }
 
-    // ListView tap handler.
-    private async void OnInspectionTapped(
-        object? sender,
-        TappedEventArgs e)
-    {
-        if (sender is not BindableObject bindable ||
-            bindable.BindingContext is not Inspection selectedInspection)
-        {
-            return;
-        }
-
-        ViewModel.SelectedInspection = selectedInspection;
-
-        await NavigateToDetails(selectedInspection);
-    }
-
-    // Navigate to inspection details.
     private async Task NavigateToDetails(Inspection inspection)
     {
         await Shell.Current.GoToAsync(
             $"{nameof(InspectionDetailPage)}?inspectionId={inspection.Id}");
     }
 
-    // Open New Inspection as a modal using dependency injection.
     private async void OnNewInspectionClicked(
         object? sender,
         EventArgs e)

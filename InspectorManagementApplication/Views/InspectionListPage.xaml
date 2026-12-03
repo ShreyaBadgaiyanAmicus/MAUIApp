@@ -9,84 +9,109 @@
     SafeAreaEdges="All"
     BackgroundColor="{StaticResource Gray100}">
 
-    <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,*">
+    <Grid RowDefinitions="Auto,Auto,Auto,Auto,*">
 
-        <!-- Page Header -->
-        <VerticalStackLayout
+        <!-- Compact Page Header -->
+        <Grid
             Grid.Row="0"
-            Padding="{StaticResource PagePadding}"
-            Spacing="{StaticResource ExtraSmallSpacing}">
+            Padding="12,12,12,5"
+            ColumnDefinitions="*,Auto"
+            ColumnSpacing="8">
 
-            <Label
-                Text="Manage and track your scheduled inspections."
-                FontSize="{StaticResource CaptionFontSize}"
-                TextColor="{StaticResource Gray500}" />
+            <VerticalStackLayout
+                Grid.Column="0"
+                VerticalOptions="Center"
+                Spacing="1">
+
+                <Label
+                    Text="Manage inspections"
+                    FontSize="{StaticResource BodyFontSize}"
+                    FontAttributes="Bold"
+                    TextColor="{StaticResource Gray900}" />
+
+                <Label
+                    Text="Track and manage your inspections."
+                    FontSize="{StaticResource CaptionFontSize}"
+                    TextColor="{StaticResource Gray500}" />
+            </VerticalStackLayout>
 
             <Button
+                Grid.Column="1"
                 Text="+ New Inspection"
                 Clicked="OnNewInspectionClicked"
-                Style="{StaticResource PrimaryButtonStyle}"
+                BackgroundColor="{StaticResource Primary}"
+                TextColor="{StaticResource White}"
                 FontSize="{StaticResource SmallFontSize}"
-                Padding="{StaticResource CompactPadding}"
-                HorizontalOptions="Start" />
-        </VerticalStackLayout>
+                FontAttributes="Bold"
+                Padding="10,7"
+                CornerRadius="8"
+                VerticalOptions="Center" />
+        </Grid>
 
-        <!-- Offline Banner -->
+        <!-- Compact Offline Banner -->
         <Border
             Grid.Row="1"
-            Margin="{StaticResource PagePadding}"
-            Padding="{StaticResource SmallPadding}"
-            BackgroundColor="#FCE8E6"
+            Margin="12,2"
+            Padding="6,5"
+            BackgroundColor="{StaticResource OfflineBannerBackground}"
             StrokeThickness="0"
             IsVisible="{Binding IsOffline}">
 
             <Grid
                 ColumnDefinitions="Auto,*"
-                ColumnSpacing="{StaticResource SmallSpacing}">
+                ColumnSpacing="6">
 
                 <Label
                     Grid.Column="0"
                     Text="⚠"
                     FontSize="{StaticResource BodyFontSize}"
-                    TextColor="#B3261E"
+                    TextColor="{StaticResource OfflineAlert}"
                     VerticalOptions="Center" />
 
                 <Label
                     Grid.Column="1"
                     Text="{Binding ConnectivityMessage}"
                     FontSize="{StaticResource CaptionFontSize}"
-                    TextColor="#8C211B"
+                    TextColor="{StaticResource OfflineText}"
                     VerticalOptions="Center"
                     LineBreakMode="WordWrap" />
             </Grid>
         </Border>
 
-        <!-- JSON Operations and Sync Status -->
+        <!-- Compact JSON Operations and Sync Status -->
         <VerticalStackLayout
             Grid.Row="2"
-            Padding="{StaticResource PagePadding}"
-            Spacing="{StaticResource ExtraSmallSpacing}">
+            Padding="12,7,12,3"
+            Spacing="3">
 
             <Grid
                 ColumnDefinitions="*,*"
-                ColumnSpacing="{StaticResource SmallSpacing}">
+                ColumnSpacing="8">
 
                 <Button
                     Grid.Column="0"
-                    Text="Export JSON"
+                    Text="↓  Export JSON"
                     Command="{Binding ExportCommand}"
-                    Style="{StaticResource PrimaryButtonStyle}"
+                    BackgroundColor="{StaticResource SoftPrimaryBackground}"
+                    TextColor="{StaticResource Primary}"
                     FontSize="{StaticResource SmallFontSize}"
-                    Padding="{StaticResource CompactPadding}"
+                    FontAttributes="Bold"
+                    Padding="8,5"
+                    HeightRequest="36"
+                    CornerRadius="8"
                     IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBooleanConverter}}" />
 
                 <Button
                     Grid.Column="1"
-                    Text="Import JSON"
+                    Text="↑  Import JSON"
                     Command="{Binding ImportCommand}"
-                    Style="{StaticResource PrimaryButtonStyle}"
+                    BackgroundColor="{StaticResource SoftPrimaryBackground}"
+                    TextColor="{StaticResource Primary}"
                     FontSize="{StaticResource SmallFontSize}"
-                    Padding="{StaticResource CompactPadding}"
+                    FontAttributes="Bold"
+                    Padding="8,5"
+                    HeightRequest="36"
+                    CornerRadius="8"
                     IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBooleanConverter}}" />
             </Grid>
 
@@ -97,7 +122,7 @@
                 LineBreakMode="WordWrap"
                 IsVisible="{Binding FileOperationMessage, Converter={StaticResource StringNotEmptyConverter}}" />
 
-            <!-- Compact Synchronization Status -->
+            <!-- Synchronization Status -->
             <Label
                 Text="{Binding SyncStatusMessage}"
                 FontSize="{StaticResource SmallFontSize}"
@@ -105,55 +130,52 @@
                 LineBreakMode="TailTruncation" />
         </VerticalStackLayout>
 
-        <!-- Search -->
-        <Border
+        <!-- Compact Search and Status Filter -->
+        <Grid
             Grid.Row="3"
-            Margin="{StaticResource PagePadding}"
-            Style="{StaticResource InputBorderStyle}"
-            Padding="{StaticResource SmallPadding}">
+            Padding="12,3,12,6"
+            ColumnDefinitions="*,115"
+            ColumnSpacing="8">
 
-            <Entry
-                Placeholder="Search inspections..."
-                Text="{Binding SearchText, Mode=TwoWay}"
-                ClearButtonVisibility="WhileEditing" />
-        </Border>
+            <!-- Search -->
+            <Border
+                Grid.Column="0"
+                Style="{StaticResource InputBorderStyle}"
+                Padding="6,2">
 
-        <!-- Status Filter -->
-        <Border
-            Grid.Row="4"
-            Margin="{StaticResource PagePadding}"
-            Padding="{StaticResource SmallPadding}"
-            Style="{StaticResource InputBorderStyle}">
-
-            <Grid
-                ColumnDefinitions="Auto,*"
-                ColumnSpacing="{StaticResource SmallSpacing}">
-
-                <Label
-                    Grid.Column="0"
-                    Text="Status:"
-                    FontSize="{StaticResource BodyFontSize}"
-                    TextColor="{StaticResource Gray700}"
+                <Entry
+                    Placeholder="Search inspections..."
+                    Text="{Binding SearchText, Mode=TwoWay}"
+                    FontSize="{StaticResource SmallFontSize}"
+                    ClearButtonVisibility="WhileEditing"
+                    HeightRequest="38"
                     VerticalOptions="Center" />
+            </Border>
+
+            <!-- Status Filter -->
+            <Border
+                Grid.Column="1"
+                Style="{StaticResource InputBorderStyle}"
+                Padding="4,2">
 
                 <Picker
-                    Grid.Column="1"
-                    Title="Select status"
+                    Title="Status"
                     ItemsSource="{Binding StatusFilters}"
                     SelectedItem="{Binding StatusFilter, Mode=TwoWay}"
-                    FontSize="{StaticResource BodyFontSize}"
+                    FontSize="{StaticResource SmallFontSize}"
                     TextColor="{StaticResource Gray900}"
+                    HeightRequest="38"
                     VerticalOptions="Center" />
-            </Grid>
-        </Border>
+            </Border>
+        </Grid>
 
-        <!-- Inspections CollectionView -->
+        <!-- Inspections with Pull-to-Refresh -->
         <RefreshView
-            Grid.Row="5"
-            Margin="{StaticResource SmallPadding}"
+            Grid.Row="4"
+            Margin="4,2"
             VerticalOptions="Fill"
-            Command="{Binding LoadInspectionsCommand}"
-            IsRefreshing="{Binding IsBusy, Mode=OneWay}">
+            Command="{Binding PullToRefreshCommand}"
+            IsRefreshing="{Binding IsPullToRefreshing, Mode=TwoWay}">
 
             <CollectionView
                 x:Name="InspectionsCollectionView"
@@ -168,7 +190,7 @@
                     <DataTemplate>
                         <Border
                             Style="{StaticResource CardBorderStyle}"
-                            Margin="0,0,0,10">
+                            Margin="0,0,0,8">
 
                             <VisualStateManager.VisualStateGroups>
                                 <VisualStateGroup Name="CommonStates">
@@ -338,7 +360,7 @@
 
         <!-- Empty State -->
         <Grid
-            Grid.Row="5"
+            Grid.Row="4"
             ZIndex="1"
             InputTransparent="True"
             IsVisible="{Binding HasInspections, Converter={StaticResource InverseBooleanConverter}}">
@@ -373,15 +395,6 @@
                 </DataTrigger>
             </Grid.Triggers>
         </Grid>
-
-        <!-- Loading Indicator -->
-        <ActivityIndicator
-            Grid.Row="5"
-            IsRunning="{Binding IsBusy}"
-            IsVisible="{Binding IsBusy}"
-            HorizontalOptions="Center"
-            VerticalOptions="Center"
-            ZIndex="2" />
 
     </Grid>
 </ContentPage>

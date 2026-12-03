@@ -11,18 +11,21 @@
         <ShellContent
             x:Name="DashboardShellContent"
             Title="Dashboard"
+            Icon="tab_dashboard.svg"
             Route="DashboardPage" />
 
         <!-- Inspections Tab -->
         <ShellContent
             x:Name="InspectionShellContent"
             Title="Inspections"
+            Icon="tab_inspections.svg"
             Route="InspectionListPage" />
 
         <!-- Profile Tab -->
         <ShellContent
             x:Name="ProfileShellContent"
             Title="Profile"
+            Icon="tab_profile.svg"
             Route="ProfilePage" />
 
     </TabBar>

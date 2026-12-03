@@ -24,6 +24,15 @@ public partial class LoginPage : ContentPage
         BindingContext = _viewModel;
     }
 
+    private void OnTogglePasswordVisibilityClicked(
+        object? sender,
+        EventArgs e)
+    {
+        PasswordEntry.IsPassword = !PasswordEntry.IsPassword;
+        PasswordVisibilityButton.Text =
+            PasswordEntry.IsPassword ? "Show" : "Hide";
+    }
+
     private void OnViewModelPropertyChanged(
         object? sender,
         PropertyChangedEventArgs e)
