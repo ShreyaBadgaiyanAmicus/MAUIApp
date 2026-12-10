@@ -1,0 +1,36 @@
+﻿
+name: Android CI Build
+
+on:
+  push:
+
+jobs:
+  android-build:
+    name: Build Android Application
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Install MAUI Android workload
+        run: dotnet workload install maui-android
+
+      - name: Restore dependencies
+        run: dotnet restore
+        working-directory: InspectorManagementApplication
+
+      - name: Build Android Release
+        run: dotnet publish -f net11.0-android -c Release -p:AndroidPackageFormats=aab
+        working-directory: InspectorManagementApplication
+
+      - name: Upload Android build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-release
+          path: InspectorManagementApplication/bin/Release/net11.0-android/**/*.aab
