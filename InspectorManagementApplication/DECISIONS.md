@@ -87,16 +87,11 @@ If a future feature requires a group of services to share state during one speci
 
 This ensures that database operations use the same initialized database connection owner.
 
-## 4. API and Storage Service Registration
+## 4. API and Local Data Service Registration
 
-The application defines the following service contracts:
+`IApiService` is registered as a typed `HttpClient` with `ApiService`, including a configured base URL and request timeout. `IInspectionRepository` is registered with `SqliteInspectionRepository`; JSON import/export is handled by `InspectionFileService` using the repository. There is no separate `IStorageService` contract in the current implementation.
 
-- `IApiService` for backend API operations.
-- `IStorageService` for local storage and JSON import/export operations.
-
-Their concrete implementations will be registered with the dependency injection container when their respective features are implemented.
-
-This avoids registering interfaces without concrete implementations.
+**Alternative considered:** Use an untyped, globally shared `HttpClient` and call it directly from ViewModels. **Rejected:** Typed client configuration and `IApiService` keep HTTP details out of presentation code and make the service replaceable. Similarly, persistence is accessed through the repository contract rather than directly from pages/ViewModels.
 
 ## 5. Summary
 
@@ -107,8 +102,9 @@ This avoids registering interfaces without concrete implementations.
 | `AppShell` | Singleton | Single application navigation shell |
 | Pages | Transient | Fresh UI page instances |
 | ViewModels | Transient | Independent page-specific state |
-| Future API service | To be decided | Based on HttpClient and service dependencies |
-| Future storage service | To be decided | Based on storage implementation and dependencies |
+| `IApiService` / `ApiService` | Typed HttpClient | Centralized API base URL and timeout; injectable contract |
+| `InspectionFileService` | Transient | Handles import/export operations without owning application-wide state |
+| `AuthSessionService`, `InspectionSyncService`, `IConnectivityService` | Singleton | Shared session, sync coordination, and connectivity state |
 | Scoped services | Not currently used | No genuine scope requirement |
 
 These lifetime decisions aim to provide predictable object management, efficient resource usage, and maintainable application architecture.
@@ -252,3 +248,32 @@ This would provide:
 - Alerts for critical production failures.
 
 Sensitive information must be excluded from crash reports, and appropriate privacy controls and retention policies must be implemented.
+
+## Decision Log: Alternatives Considered
+
+This section records the principal implementation choices and alternatives that were considered and rejected. Some choices are assignment-scale decisions and should be revisited before production release.
+
+| Area | Decision | Alternative considered and why it was rejected |
+|---|---|---|
+| App structure | Use one .NET MAUI single project with shared UI and platform folders. | Separate Android and iOS app projects were rejected because the assignment benefits from a shared UI/codebase and the current platform differences are limited and isolated. |
+| Presentation architecture | Use MVVM with pages, ViewModels, commands, and dependency injection. | Put validation, persistence, and navigation logic entirely in code-behind was rejected because it couples behavior to UI controls and makes testing/reuse harder. |
+| Navigation | Use Shell tabs/routes and guard navigation with the session service. | Manually constructing a separate navigation stack for each feature was rejected because it duplicates route and tab management. The hidden Diagnostics route is registered without adding a user-facing tab. |
+| Authentication storage | Store the demo token and expiry in `SecureStorage`; keep ordinary UI preferences in `Preferences`. | Store credentials or tokens in plain preferences was rejected because it exposes sensitive values to ordinary app settings storage. A server-issued identity token is the production alternative; the current local demo token is not server authentication. |
+| Local persistence | Use SQLite through `InspectionDatabase` and `IInspectionRepository`, with asynchronous database APIs and schema migrations. | Keep inspection data only in memory or fetch it from the API for every screen was rejected because local data must remain available offline and across launches. A remote-only source also makes offline submission impossible. |
+| Offline submission | Save locally first with `PendingSync`, then let `InspectionSyncService` post/update records when connectivity is available. | Fail the user's submit whenever the API is unreachable was rejected because it loses offline usability. Silently treating a failed server request as a completed sync was also rejected; pending state remains until confirmed. |
+| API boundary | Use `IApiService`, typed `HttpClient`, DTOs, and explicit mapping. | Let UI/ViewModels serialize database models directly into HTTP requests was rejected because local-only fields and server contracts should not be coupled. |
+| Photo persistence | Copy selected media into app-private storage and store its local path on the inspection. | Keep a temporary picker cache path was rejected because it may not survive beyond the picker lifecycle. Put the local absolute path in the API DTO was rejected because it is not meaningful on a server or another device. Actual server image upload is deferred until an upload endpoint exists. |
+| Platform feedback | Depend on `ISubmitFeedbackService` with Android and iOS implementations plus a no-op implementation on other targets. | Call Android/iOS APIs directly from the shared form code was rejected because it would break cross-platform compilation and mix platform behavior into the page. MAUI's generic vibration API alone was not selected because the assignment specifically requires demonstrating platform-specific code. |
+| Logging | Use `ILogger<T>` with a file provider in app-private storage and a Diagnostics route. | Use only `Debug.WriteLine` was rejected because it is not a persistent production diagnostic record. Send logs to an external service by default was rejected for this assignment because it adds network, privacy, and credential requirements. The current file provider still needs retention/rotation before production. |
+| Error presentation | Show a friendly error page for recoverable failures and keep technical details in logs. | Display exception text or stack traces to users was rejected because it exposes implementation details and is confusing. Managed global handlers cannot recover from every fatal or native crash; that limitation is documented. |
+| Dependency injection lifetime | Keep database/repository/session/sync coordination shared, while UI pages and ViewModels are generally transient. | Register everything transient was rejected because it could create duplicate stateful service instances and database lifecycles. Register every page/ViewModel as a singleton was rejected because it could retain stale screen state. |
+| Performance list | Keep `CollectionView` as the virtualized scrolling surface and filter loaded local records for the assignment dataset. | Nest the list in a `ScrollView` or eagerly render every row in a stack was rejected because it defeats list virtualization. Database paging/filtering remains the next step for significantly larger datasets. |
+| App logging/diagnostics reporting | Keep diagnostics local and add third-party crash monitoring only after privacy review for a release. | Upload user data or logs without consent/redaction was rejected due to privacy risk. A production crash SDK is described as future work, not claimed as already integrated. |
+
+### Known trade-offs
+
+- The demo login is not suitable for production; it needs a real identity provider and server-side authorization.
+- Inspection photos are local-only until a server upload API is designed and implemented.
+- The current file logger appends to one file without rotation; production needs bounded retention, redaction, and a reviewed crash-reporting strategy.
+- The list uses in-memory filtering after loading local records. Very large datasets should move to paging and filtering at the repository/database layer.
+- The app's managed exception handlers are best-effort and cannot promise a friendly screen for fatal termination, native crashes, or operating-system-level failures.
