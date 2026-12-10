@@ -118,7 +118,6 @@
 
                     <VerticalStackLayout Spacing="{StaticResource MediumSpacing}">
 
-                        <!-- Full Name -->
                         <Label
                             Text="Full Name"
                             Style="{StaticResource FormLabelStyle}" />
@@ -129,7 +128,6 @@
                                 Placeholder="Enter your name" />
                         </Border>
 
-                        <!-- Phone Number -->
                         <Label
                             Text="Phone Number"
                             Style="{StaticResource FormLabelStyle}" />
@@ -141,7 +139,6 @@
                                 Keyboard="Telephone" />
                         </Border>
 
-                        <!-- Designation -->
                         <Label
                             Text="Designation"
                             Style="{StaticResource FormLabelStyle}" />
@@ -163,7 +160,6 @@
                             HeightRequest="1"
                             Color="{StaticResource Gray200}" />
 
-                        <!-- Notifications -->
                         <Grid
                             ColumnDefinitions="*,Auto"
                             ColumnSpacing="{StaticResource SmallSpacing}">
@@ -196,7 +192,6 @@
                             HeightRequest="1"
                             Color="{StaticResource Gray200}" />
 
-                        <!-- Date of Joining -->
                         <Label
                             Text="Date of Joining"
                             Style="{StaticResource FormLabelStyle}" />
@@ -211,13 +206,34 @@
                 </Border>
             </VerticalStackLayout>
 
-            <!-- Edit Button -->
+            <!-- Profile Actions -->
             <Button
                 Text="Save Profile"
                 Style="{StaticResource PrimaryButtonStyle}"
                 FontSize="{StaticResource CaptionFontSize}"
                 HeightRequest="48"
                 Margin="0,0,0,8" />
+
+            <Button
+                Text="About this app"
+                Clicked="OnAboutClicked"
+                HeightRequest="48"
+                Margin="0,0,0,8" />
+
+            <!-- Diagnostics -->
+            <Button
+                Text="Diagnostics"
+                Clicked="OnDiagnosticsClicked"
+                HeightRequest="48"
+                Margin="0,0,0,8" />
+
+            <Button
+    Text="Test Error Page"
+    Clicked="OnTestErrorClicked"
+    HeightRequest="48"
+    Margin="0,0,0,8"
+    BackgroundColor="#B84D45"
+    TextColor="White" />
 
         </VerticalStackLayout>
     </ScrollView>

@@ -2,12 +2,15 @@
 using System.Collections.ObjectModel;
 using InspectorManagementApplication.Models;
 using InspectorManagementApplication.Repositories;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace InspectorManagementApplication.ViewModels;
 
 public class DashboardViewModel : BaseViewModel
 {
     private readonly IInspectionRepository _repository;
+    private readonly ILogger<DashboardViewModel> _logger;
 
     private bool _isBusy;
     private int _totalInspections;
@@ -61,9 +64,12 @@ public class DashboardViewModel : BaseViewModel
         set => SetProperty(ref _isBusy, value);
     }
 
-    public DashboardViewModel(IInspectionRepository repository)
+    public DashboardViewModel(
+        IInspectionRepository repository,
+        ILogger<DashboardViewModel>? logger = null)
     {
         _repository = repository;
+        _logger = logger ?? NullLogger<DashboardViewModel>.Instance;
     }
 
     public async Task LoadDashboardAsync()
@@ -104,6 +110,12 @@ public class DashboardViewModel : BaseViewModel
             TodayInspections = inspections.Count(
                 inspection =>
                     inspection.ScheduledOn.Date == DateTime.Today);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(
+                ex,
+                "Dashboard statistics could not be loaded.");
         }
         finally
         {

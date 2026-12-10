@@ -991,3 +991,229 @@ Synchronization is initiated:
 - Failed synchronization does not discard local changes.
 - Background API refresh skips records with pending local changes to avoid overwriting unsynchronized work.
 
+
+
+# Assignment 4
+
+## 1. Complete the authentication flow: Login, token held in SecureStorage, automatic sign-in on launch, Logout, and a redirect to Login whenever the token is missing or expired. No page behind the login may be reachable without a valid session. 
+
+### Authentication Implementation
+
+- **Login:** `LoginViewModel` validates the existing demo credentials, generates a GUID session token, and sets its expiry to eight hours from the current UTC time.
+- **Secure storage:** `AuthSessionService.SaveTokenAsync` serializes the token and its `ExpiresAtUtc` timestamp as one session object and saves it using `SecureStorage`.
+- **Automatic sign-in:** During startup, `App.InitializeWindowAsync` calls `GetValidTokenAsync`. It sets the window to `AppShell` only when the stored session is well-formed and unexpired; otherwise, it opens `LoginPage`. Expired or malformed session data is removed.
+- **Route protection:** `AppShell` checks `AuthSessionService.HasValidSession` in its `Navigating` handler. If the session is invalid, it cancels navigation and replaces the Shell with `LoginPage`.
+- **Expiry while running:** The Shell schedules an asynchronous delay until the stored expiry time. When the session expires, it clears the token and redirects to Login. The app also rechecks the session when the window resumes.
+- **Logout:** The existing Dashboard logout action clears the SecureStorage token and replaces the Shell with `LoginPage`, preventing back-navigation into authenticated pages.
+
+**Files involved:** `Services/AuthSessionService.cs`, `ViewModels/LoginViewModel.cs`, `App.xaml.cs`, `AppShell.xaml.cs`, and `Views/DashboardPage.xaml.cs`.
+
+**Limitation:** Authentication still uses hard-coded demo credentials and a locally generated token. The expiry is enforced by the app, but there is no server-issued token validation or server-side revocation; production authentication requires an identity service.
+
+
+## 2. Complete the inspection features: list with search and a status filter, detail page, and a create and edit form using Entry, Picker, Switch and DatePicker with validation. Submit goes to the API, and falls back to the offline queue from Assignment 3 when there is no network.
+
+### Inspection Workflow Implementation
+
+- The inspection list provides case-insensitive search and a status Picker filter; selecting an inspection opens its detail page.
+- The detail page provides an Edit action that opens the shared create/edit form pre-populated from the local repository.
+- The form uses Entry fields, status and priority Pickers, a DatePicker, and a follow-up Switch. It validates required title, site, inspector, allowed status/priority values, date rules, and field lengths before enabling save.
+- `RequiresFollowUp` is stored in the `Inspection` model and SQLite, migrated into existing databases with a default of `false`, and included in API DTO mapping.
+- Save writes to SQLite first with `PendingSync = true`, then invokes `InspectionSyncService`. When connected, new records are POSTed and existing remote records PUT; when offline or the API is unavailable, the pending record remains in SQLite and is retried by the existing connectivity-triggered sync queue.
+- The form reports whether the save synchronized or remains queued. Failed local persistence is surfaced without closing the form.
+
+## 3. Add image capture: let the inspector take a photo or pick one from the gallery with MediaPicker, store the file path with the inspection and show the photo on the detail page. Handle the case where the user denies the camera or storage permission, and explain in a comment what the app does then. 
+
+### Inspection Photo Implementation
+
+- The shared create/edit form uses `MediaPicker` for camera capture and gallery selection. Picked media is copied into `FileSystem.AppDataDirectory` under a unique filename so the stored path does not depend on a temporary picker cache.
+- `Inspection.PhotoPath` stores the app-managed path in SQLite. A migration adds the nullable column for existing databases; edit preserves or replaces the photo, and cancel removes newly staged files.
+- The inspection detail page displays the local image when the file is available. Replaced app-managed files are deleted after saving if no other inspection references them.
+- If permission is denied, the form keeps its current values, adds no photo, and tells the inspector they may continue without a photo or enable access in device settings. This behavior is documented next to the permission exception handler in `NewInspectionViewModel`.
+- Android declares camera permission; gallery selection uses the platform photo picker. iOS declares camera and photo-library usage descriptions in `Platforms/iOS/Info.plist`.
+- The local file path is intentionally excluded from `InspectionDto`: it is meaningful only on this device. Uploading image bytes to a server would require an API endpoint and a separate image-upload contract.
+
+
+## 4. Add one feature that needs platform-specific code, such as a vibration or haptic feedback on successful submit, using the Platforms folder or a partial class. Add an 'About' page showing information from the Device Information APIs. Document what differs between Android and iOS and how your code handles it.
+
+### Platform Feedback and About Page Implementation
+
+- A successful local inspection save triggers a short success haptic before the form closes. `ISubmitFeedbackService` keeps the save UI independent of platform APIs.
+- Android implements feedback with the platform `Vibrator`/`VibrationEffect` API and declares the normal `VIBRATE` permission in `Platforms/Android/AndroidManifest.xml`. Android 12+ uses `VibratorManager`; earlier supported versions use the vibrator service and the vibration API available on that OS. If the device has no vibrator, the implementation safely skips the feedback.
+- iOS uses `UIImpactFeedbackGenerator`; iOS manages the haptic hardware and intensity through UIKit, so no Android-style manifest permission or runtime permission prompt is needed. Devices without haptic hardware may provide no physical effect.
+- Other targets use a no-op implementation. Feedback is an optional confirmation and does not affect save success or persistence.
+- The Profile page links to an authenticated About page. It displays app name/version/build and `DeviceInfo` values for device name, manufacturer, model, platform, OS version, idiom, and device type.
+- `DeviceInfo` exposes a consistent API, but the values remain platform-specific: Android commonly reports manufacturer/model and Android release, while iOS reports Apple device identifiers/model labels and the iOS version. The page labels values generically and shows the platform explicitly rather than assuming Android-specific formats.
+
+
+## 5. Test the list with 500 or more records. Optimise the CollectionView ItemTemplate (simpler layouts, no unnecessary nesting, images sized correctly) and check that nothing blocks the UI thread, with no .Result or .Wait() on async calls. Use a profiling tool to measure the list scroll and the app startup before and after your changes, and write the numbers and what you learned in PERFORMANCE.md. Explain one memory leak risk in MAUI apps (for example event handlers or large images) and show where you avoided it.
+
+``` PERFORMANCE.md```
+
+## 6. Add a global handler for unhandled exceptions (AppDomain and TaskScheduler unobserved exceptions) and use ILogger with levels (Debug, Information, Warning, Error) throughout. Write the logs to a file and add a hidden 'Diagnostics' page that shows them. The user sees a friendly error page, never a crash dialog or a stack trace. Explain in DECISIONS.md what you would add to monitor crashes in a released app.
+
+## Implementation
+- Added a custom `FileLoggerProvider` to save logs in `application.log` inside the application's private data directory.
+- Integrated `ILogger<T>` throughout application services.
+- Used Debug, Information, Warning, Error, and Critical logging levels.
+- Registered global handlers for `AppDomain.UnhandledException` and `TaskScheduler.UnobservedTaskException`.
+- Created a friendly Error page for recoverable application errors.
+- Added a hidden Diagnostics page to display recent application logs.
+
+
+## 7. Create a signed Android release build and record the exact command and settings in BUILD.md. For iOS, document the signing and provisioning steps you would follow, and which of them you could or could not do on your machine. List what is still missing before this app is ready for a store. 
+
+``` BUILD.md```
+
+## 8. Write a GitHub Actions workflow that builds the Android app on every push, and explain each step of it in BUILD.md. 
+
+
+## 9. Write README.md, ARCHITECTURE.md (layers, folder structure, data flow) and DECISIONS.md (every major choice with the alternative you rejected). Write SELF-AUDIT.md: what you would improve if you had one more week. Clean your Git history to at least 15 meaningful commits. 
+
+
+# Inspector Management Application
+
+## Overview
+
+Inspector Management Application is a .NET MAUI mobile application designed to manage inspection records. It provides an interface for viewing, creating, updating, and synchronizing inspection data.
+
+The application follows an offline-first approach, allowing inspection data to remain accessible even when network connectivity is unavailable.
+
+## Technologies Used
+
+- **.NET MAUI** – Cross-platform mobile application framework.
+- **C#** – Application programming language.
+- **XAML** – User interface development.
+- **SQLite** – Local database storage.
+- **REST API** – Backend communication.
+- **json-server** – Mock backend API.
+- **Preferences** – Application settings persistence.
+- **SecureStorage** – Secure storage of the demo authentication token.
+- **Dependency Injection** – Service and dependency management.
+- **GitHub Actions** – Automated Android build workflow.
+
+## Features
+
+- Login and demo session management.
+- Dashboard displaying inspection statistics.
+- Inspection listing, filtering, and detail views.
+- Create and update inspection records.
+- Local SQLite database storage.
+- Offline-first inspection management.
+- Background synchronization with the REST API.
+- Automatic synchronization when connectivity returns.
+- JSON data import and export.
+- Persistent application preferences.
+- Application logging and global exception handling.
+- Hidden Diagnostics page for viewing recent logs.
+- Friendly error page for recoverable application errors.
+- Android Release build configuration.
+- GitHub Actions workflow for automated Android builds.
+
+## Project Structure
+
+```text
+InspectorManagementApplication/
+│
+├── Models/
+├── DTOs/
+├── Views/
+├── ViewModels/
+├── Services/
+├── Repositories/
+├── Mappers/
+├── Converters/
+├── Resources/
+├── Platforms/
+│
+├── .github/
+│   └── workflows/
+│       └── android-build.yml
+│
+├── App.xaml
+├── App.xaml.cs
+├── AppShell.xaml
+├── AppShell.xaml.cs
+├── MauiProgram.cs
+│
+├── README.md
+├── ARCHITECTURE.md
+├── DECISIONS.md
+├── BUILD.md
+└── SELF-AUDIT.md
+```
+
+## Prerequisites
+
+- Visual Studio 2026 with .NET MAUI support.
+- .NET 11 SDK.
+- Android SDK and emulator or Android device.
+- Node.js and npm for running json-server.
+
+## Running the Application
+
+### 1. Clone the repository
+
+```bash
+git clone <repository-url>
+cd InspectorManagementApplication
+```
+
+### 2. Install and start the mock API
+
+Install json-server if it is not already available:
+
+```bash
+npm install
+```
+
+Start the API:
+
+```bash
+npm run api
+```
+
+The API is expected to run on port `3000`.
+
+### 3. Build the application
+
+```bash
+dotnet restore
+dotnet build -f net11.0-android
+```
+
+### 4. Run the application
+
+Run the application using Visual Studio with an Android emulator or connected Android device.
+
+The Android emulator uses the API base address:
+
+```text
+http://10.0.2.2:3000/
+```
+
+## Documentation
+
+| Document | Description |
+|---|---|
+| `ARCHITECTURE.md` | Application layers, folder structure, and data flow. |
+| `DECISIONS.md` | Major architectural decisions and rejected alternatives. |
+| `BUILD.md` | Android release signing, iOS signing process, and GitHub Actions workflow. |
+| `SELF-AUDIT.md` | Improvements and future development opportunities. |
+
+## Important Notes
+
+- Authentication currently uses demonstration credentials and a locally generated session token.
+- json-server is used as a mock backend and is not intended for production.
+- The Android signing keystore and passwords must remain outside source control.
+- Production deployment requires additional security, backend, testing, and store-release preparation.
+
+## Project Status
+
+The application includes inspection management, local persistence, offline synchronization, authentication demonstrations, logging, and Android build automation.
+
+Further improvements are required before production or public app store release.
+
+
+
+

@@ -1,7 +1,9 @@
 
 using InspectorManagementApplication.Models;
+using InspectorManagementApplication.Services;
 using InspectorManagementApplication.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace InspectorManagementApplication.Views;
 
@@ -10,15 +12,22 @@ public partial class InspectionListPage : ContentPage
     private readonly IServiceProvider _serviceProvider;
 
     public InspectionListViewModel ViewModel { get; }
+    private readonly ILogger<InspectionListPage> _logger;
 
     public InspectionListPage(
         InspectionListViewModel viewModel,
-        IServiceProvider serviceProvider)
+        IServiceProvider serviceProvider,
+        ILogger<InspectionListPage> logger)
     {
         InitializeComponent();
 
+#if DEBUG
+        PerformanceTestButton.IsVisible = true;
+#endif
+
         ViewModel = viewModel;
         _serviceProvider = serviceProvider;
+        _logger = logger;
 
         BindingContext = ViewModel;
     }
@@ -73,5 +82,50 @@ public partial class InspectionListPage : ContentPage
             _serviceProvider.GetRequiredService<NewInspectionPage>();
 
         await Navigation.PushModalAsync(newInspectionPage);
+    }
+
+    private async void OnGeneratePerformanceDataClicked(
+        object? sender,
+        EventArgs e)
+    {
+#if DEBUG
+        try
+        {
+            bool confirmed = await DisplayAlert(
+                "Performance Test Data",
+                "This will add test inspections to your local database until 500 test records exist. Continue?",
+                "Generate",
+                "Cancel");
+
+            if (!confirmed)
+                return;
+
+            PerformanceTestDataSeeder seeder =
+                _serviceProvider.GetRequiredService<PerformanceTestDataSeeder>();
+
+            int insertedCount = await seeder.SeedAsync();
+
+            await DisplayAlert(
+                "Performance Test Data",
+                insertedCount == 0
+                    ? "500 performance test records already exist."
+                    : $"{insertedCount} performance test records added successfully.",
+                "OK");
+
+            // Reload the list to display the newly inserted records.
+            ViewModel.LoadInspectionsCommand.Execute(null);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(
+                ex,
+                "Could not generate performance test records.");
+
+            await DisplayAlert(
+                "Error",
+                "Could not generate test records. Please try again.",
+                "OK");
+        }
+#endif
     }
 }

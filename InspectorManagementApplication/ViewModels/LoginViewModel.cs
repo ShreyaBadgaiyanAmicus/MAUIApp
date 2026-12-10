@@ -2,6 +2,8 @@
 using System.Text.RegularExpressions;
 using InspectorManagementApplication.Commands;
 using InspectorManagementApplication.Services;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace InspectorManagementApplication.ViewModels;
 
@@ -9,8 +11,10 @@ public class LoginViewModel : BaseViewModel
 {
     private const string ValidEmail = "admin@example.com";
     private const string ValidPassword = "Admin@123";
+    private static readonly TimeSpan SessionLifetime = TimeSpan.FromHours(8);
 
     private readonly AuthSessionService _authSessionService;
+    private readonly ILogger<LoginViewModel> _logger;
 
     private string _email = string.Empty;
     private string _password = string.Empty;
@@ -20,9 +24,12 @@ public class LoginViewModel : BaseViewModel
 
     public AsyncRelayCommand LoginCommand { get; }
 
-    public LoginViewModel(AuthSessionService authSessionService)
+    public LoginViewModel(
+        AuthSessionService authSessionService,
+        ILogger<LoginViewModel>? logger = null)
     {
         _authSessionService = authSessionService;
+        _logger = logger ?? NullLogger<LoginViewModel>.Instance;
 
         LoginCommand = new AsyncRelayCommand(
             LoginAsync,
@@ -131,16 +138,19 @@ public class LoginViewModel : BaseViewModel
             // Generate a demo session token.
             string token = Guid.NewGuid().ToString("N");
 
-            // Store the token securely for automatic login.
-            await _authSessionService.SaveTokenAsync(token);
+            // Store the demo token and its expiry securely for automatic sign-in.
+            await _authSessionService.SaveTokenAsync(
+                token,
+                DateTimeOffset.UtcNow.Add(SessionLifetime));
 
             // Set success only after the token is saved.
             LoginMessage = "Login successful!";
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine(
-                $"Login failed: {ex.Message}");
+            _logger.LogError(
+                ex,
+                "Login session could not be saved.");
 
             LoginMessage =
                 "Unable to save your login session. Please try again.";

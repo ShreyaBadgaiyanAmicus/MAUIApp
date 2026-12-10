@@ -1,6 +1,7 @@
 ﻿
-using System.Diagnostics;
 using System.Windows.Input;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace InspectorManagementApplication.Commands;
 
@@ -8,6 +9,7 @@ public class AsyncRelayCommand : ICommand
 {
     private readonly Func<Task> _execute;
     private readonly Func<bool>? _canExecute;
+    private readonly ILogger<AsyncRelayCommand> _logger;
 
     private bool _isExecuting;
 
@@ -15,10 +17,12 @@ public class AsyncRelayCommand : ICommand
 
     public AsyncRelayCommand(
         Func<Task> execute,
-        Func<bool>? canExecute = null)
+        Func<bool>? canExecute = null,
+        ILogger<AsyncRelayCommand>? logger = null)
     {
         _execute = execute;
         _canExecute = canExecute;
+        _logger = logger ?? NullLogger<AsyncRelayCommand>.Instance;
     }
 
     public bool CanExecute(object? parameter)
@@ -41,8 +45,9 @@ public class AsyncRelayCommand : ICommand
         }
         catch (Exception ex)
         {
-            Debug.WriteLine(
-                $"Async command execution failed: {ex}");
+            _logger.LogError(
+                ex,
+                "Async command execution failed.");
         }
         finally
         {

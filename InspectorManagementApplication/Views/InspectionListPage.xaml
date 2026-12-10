@@ -115,6 +115,20 @@
                     IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBooleanConverter}}" />
             </Grid>
 
+            <!-- Temporary Performance Testing Button -->
+            <Button
+                x:Name="PerformanceTestButton"
+                Text="Generate 500 Performance Records"
+                Clicked="OnGeneratePerformanceDataClicked"
+                IsVisible="False"
+                BackgroundColor="{StaticResource SoftPrimaryBackground}"
+                TextColor="{StaticResource Primary}"
+                FontSize="{StaticResource SmallFontSize}"
+                FontAttributes="Bold"
+                Padding="8,5"
+                HeightRequest="36"
+                CornerRadius="8" />
+
             <Label
                 Text="{Binding FileOperationMessage}"
                 FontSize="{StaticResource CaptionFontSize}"
@@ -191,166 +205,113 @@
                         <Border
                             Style="{StaticResource CardBorderStyle}"
                             Margin="0,0,0,8">
-
                             <VisualStateManager.VisualStateGroups>
                                 <VisualStateGroup Name="CommonStates">
-
                                     <VisualState Name="Normal">
                                         <VisualState.Setters>
-                                            <Setter
-                                                Property="BackgroundColor"
-                                                Value="{StaticResource White}" />
-                                            <Setter
-                                                Property="Stroke"
-                                                Value="{StaticResource Gray200}" />
+                                            <Setter Property="BackgroundColor" Value="{StaticResource White}" />
+                                            <Setter Property="Stroke" Value="{StaticResource Gray200}" />
                                         </VisualState.Setters>
                                     </VisualState>
-
                                     <VisualState Name="Selected">
                                         <VisualState.Setters>
-                                            <Setter
-                                                Property="BackgroundColor"
-                                                Value="{StaticResource SelectedItemBackground}" />
-                                            <Setter
-                                                Property="Stroke"
-                                                Value="{StaticResource Primary}" />
+                                            <Setter Property="BackgroundColor" Value="{StaticResource SelectedItemBackground}" />
+                                            <Setter Property="Stroke" Value="{StaticResource Primary}" />
                                         </VisualState.Setters>
                                     </VisualState>
                                 </VisualStateGroup>
                             </VisualStateManager.VisualStateGroups>
 
                             <Grid
+                                ColumnDefinitions="*,Auto"
                                 RowDefinitions="Auto,Auto,Auto,Auto"
+                                ColumnSpacing="{StaticResource SmallSpacing}"
                                 RowSpacing="{StaticResource MediumSpacing}">
-
-                                <!-- Title and Status -->
-                                <Grid
+                                <Label
                                     Grid.Row="0"
-                                    ColumnDefinitions="*,Auto"
-                                    ColumnSpacing="{StaticResource SmallSpacing}">
+                                    Grid.Column="0"
+                                    Text="{Binding Title}"
+                                    FontAttributes="Bold"
+                                    FontSize="{StaticResource BodyFontSize}"
+                                    TextColor="{StaticResource Gray900}"
+                                    LineBreakMode="TailTruncation"
+                                    MaxLines="1"
+                                    VerticalOptions="Center" />
 
-                                    <Label
-                                        Grid.Column="0"
-                                        Text="{Binding Title}"
-                                        FontAttributes="Bold"
-                                        FontSize="{StaticResource BodyFontSize}"
-                                        TextColor="{StaticResource Gray900}"
-                                        VerticalOptions="Center" />
+                                <controls:StatusBadge
+                                    Grid.Row="0"
+                                    Grid.Column="1"
+                                    Status="{Binding Status}"
+                                    VerticalOptions="Center" />
 
-                                    <controls:StatusBadge
-                                        Grid.Column="1"
-                                        Status="{Binding Status}"
-                                        VerticalOptions="Center" />
-                                </Grid>
-
-                                <!-- Site -->
                                 <Label
                                     Grid.Row="1"
+                                    Grid.ColumnSpan="2"
                                     Text="{Binding SiteName}"
                                     FontSize="{StaticResource CaptionFontSize}"
-                                    TextColor="{StaticResource Gray500}" />
+                                    TextColor="{StaticResource Gray500}"
+                                    LineBreakMode="TailTruncation"
+                                    MaxLines="1" />
 
-                                <!-- Priority and Scheduled Date -->
-                                <Grid
+                                <Border
                                     Grid.Row="2"
-                                    ColumnDefinitions="Auto,*"
-                                    ColumnSpacing="{StaticResource SmallSpacing}">
-
-                                    <Border
-                                        Grid.Column="0"
-                                        Padding="{StaticResource SmallPadding}"
-                                        StrokeThickness="0"
-                                        VerticalOptions="Center">
-
-                                        <Border.Triggers>
-                                            <DataTrigger
-                                                TargetType="Border"
-                                                Binding="{Binding Priority}"
-                                                Value="High">
-                                                <Setter
-                                                    Property="BackgroundColor"
-                                                    Value="{StaticResource PriorityHighBackground}" />
-                                            </DataTrigger>
-
-                                            <DataTrigger
-                                                TargetType="Border"
-                                                Binding="{Binding Priority}"
-                                                Value="Medium">
-                                                <Setter
-                                                    Property="BackgroundColor"
-                                                    Value="{StaticResource PriorityMediumBackground}" />
-                                            </DataTrigger>
-
-                                            <DataTrigger
-                                                TargetType="Border"
-                                                Binding="{Binding Priority}"
-                                                Value="Low">
-                                                <Setter
-                                                    Property="BackgroundColor"
-                                                    Value="{StaticResource PriorityLowBackground}" />
-                                            </DataTrigger>
-                                        </Border.Triggers>
-
-                                        <Label
-                                            Text="{Binding Priority}"
-                                            FontSize="{StaticResource SmallFontSize}"
-                                            FontAttributes="Bold">
-
-                                            <Label.Triggers>
-                                                <DataTrigger
-                                                    TargetType="Label"
-                                                    Binding="{Binding Priority}"
-                                                    Value="High">
-                                                    <Setter
-                                                        Property="TextColor"
-                                                        Value="{StaticResource PriorityHigh}" />
-                                                </DataTrigger>
-
-                                                <DataTrigger
-                                                    TargetType="Label"
-                                                    Binding="{Binding Priority}"
-                                                    Value="Medium">
-                                                    <Setter
-                                                        Property="TextColor"
-                                                        Value="{StaticResource PriorityMedium}" />
-                                                </DataTrigger>
-
-                                                <DataTrigger
-                                                    TargetType="Label"
-                                                    Binding="{Binding Priority}"
-                                                    Value="Low">
-                                                    <Setter
-                                                        Property="TextColor"
-                                                        Value="{StaticResource PriorityLow}" />
-                                                </DataTrigger>
-                                            </Label.Triggers>
-                                        </Label>
-                                    </Border>
-
+                                    Grid.Column="0"
+                                    Padding="{StaticResource SmallPadding}"
+                                    StrokeThickness="0"
+                                    VerticalOptions="Center">
+                                    <Border.Triggers>
+                                        <DataTrigger TargetType="Border" Binding="{Binding Priority}" Value="High">
+                                            <Setter Property="BackgroundColor" Value="{StaticResource PriorityHighBackground}" />
+                                        </DataTrigger>
+                                        <DataTrigger TargetType="Border" Binding="{Binding Priority}" Value="Medium">
+                                            <Setter Property="BackgroundColor" Value="{StaticResource PriorityMediumBackground}" />
+                                        </DataTrigger>
+                                        <DataTrigger TargetType="Border" Binding="{Binding Priority}" Value="Low">
+                                            <Setter Property="BackgroundColor" Value="{StaticResource PriorityLowBackground}" />
+                                        </DataTrigger>
+                                    </Border.Triggers>
                                     <Label
-                                        Grid.Column="1"
-                                        Text="{Binding ScheduledOn, Converter={StaticResource DateToRelativeTextConverter}, StringFormat='Scheduled: {0}'}"
-                                        FontSize="{StaticResource CaptionFontSize}"
-                                        TextColor="{StaticResource Gray500}"
-                                        HorizontalTextAlignment="End"
-                                        VerticalOptions="Center" />
-                                </Grid>
-
-                                <!-- Synchronization Status -->
-                                <Grid Grid.Row="3">
-
-                                    <Label
-                                        Text="Saved locally · Pending sync"
+                                        Text="{Binding Priority}"
                                         FontSize="{StaticResource SmallFontSize}"
-                                        TextColor="{StaticResource PriorityMedium}"
-                                        IsVisible="{Binding PendingSync}" />
+                                        FontAttributes="Bold">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label" Binding="{Binding Priority}" Value="High">
+                                                <Setter Property="TextColor" Value="{StaticResource PriorityHigh}" />
+                                            </DataTrigger>
+                                            <DataTrigger TargetType="Label" Binding="{Binding Priority}" Value="Medium">
+                                                <Setter Property="TextColor" Value="{StaticResource PriorityMedium}" />
+                                            </DataTrigger>
+                                            <DataTrigger TargetType="Label" Binding="{Binding Priority}" Value="Low">
+                                                <Setter Property="TextColor" Value="{StaticResource PriorityLow}" />
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
+                                </Border>
 
-                                    <Label
-                                        Text="Synced"
-                                        FontSize="{StaticResource SmallFontSize}"
-                                        TextColor="{StaticResource Gray500}"
-                                        IsVisible="{Binding PendingSync, Converter={StaticResource InverseBooleanConverter}}" />
-                                </Grid>
+                                <Label
+                                    Grid.Row="2"
+                                    Grid.Column="1"
+                                    Text="{Binding ScheduledOn, Converter={StaticResource DateToRelativeTextConverter}, StringFormat='Scheduled: {0}'}"
+                                    FontSize="{StaticResource CaptionFontSize}"
+                                    TextColor="{StaticResource Gray500}"
+                                    HorizontalTextAlignment="End"
+                                    VerticalOptions="Center" />
+
+                                <Label
+                                    Grid.Row="3"
+                                    Grid.ColumnSpan="2"
+                                    Text="Saved locally · Pending sync"
+                                    FontSize="{StaticResource SmallFontSize}"
+                                    TextColor="{StaticResource PriorityMedium}"
+                                    IsVisible="{Binding PendingSync}" />
+
+                                <Label
+                                    Grid.Row="3"
+                                    Grid.ColumnSpan="2"
+                                    Text="Synced"
+                                    FontSize="{StaticResource SmallFontSize}"
+                                    TextColor="{StaticResource Gray500}"
+                                    IsVisible="{Binding PendingSync, Converter={StaticResource InverseBooleanConverter}}" />
                             </Grid>
                         </Border>
                     </DataTemplate>

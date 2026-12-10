@@ -25,6 +25,12 @@ public class Inspection
 
     public string InspectorName { get; set; } = string.Empty;
 
+    public bool RequiresFollowUp { get; set; }
+
+    // App-managed local file path; never sent to the API because it is device-specific.
+    public string? PhotoPath { get; set; }
+
+    // Legacy API field retained for compatibility; notes are stored separately locally.
     public string Notes { get; set; } = string.Empty;
 
     // Indicates whether this inspection needs synchronization.

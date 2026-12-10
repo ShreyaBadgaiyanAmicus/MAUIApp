@@ -1,8 +1,12 @@
 ﻿
+using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using InspectorManagementApplication.Models;
 using InspectorManagementApplication.Repositories;
 using InspectorManagementApplication.Commands;
 using InspectorManagementApplication.Services;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace InspectorManagementApplication.ViewModels;
 
@@ -10,10 +14,11 @@ public class InspectionDetailViewModel : BaseViewModel
 {
     private readonly IInspectionRepository _repository;
     private readonly InspectionSyncService? _syncService;
+    private readonly ILogger<InspectionDetailViewModel> _logger;
 
     private Inspection? _inspection;
-    private string _originalNotes = string.Empty;
-    private string _notes = string.Empty;
+    private InspectionNote? _editingNote;
+    private string _newNote = string.Empty;
     private bool _isEditingNotes;
 
     public Inspection? Inspection
@@ -22,38 +27,32 @@ public class InspectionDetailViewModel : BaseViewModel
         set
         {
             if (SetProperty(ref _inspection, value))
-            {
-                Notes = value?.Notes ?? string.Empty;
-                OnPropertyChanged(nameof(HasNotes));
-            }
+                OnPropertyChanged(nameof(HasInspectionPhoto));
         }
     }
 
-    public string Notes
+    public bool HasInspectionPhoto =>
+        !string.IsNullOrWhiteSpace(Inspection?.PhotoPath) &&
+        File.Exists(Inspection.PhotoPath);
+
+    public ObservableCollection<InspectionNote> Notes { get; } = new();
+
+    public string NewNote
     {
-        get => _notes;
-        set
-        {
-            if (SetProperty(ref _notes, value))
-            {
-                if (Inspection != null)
-                {
-                    Inspection.Notes = value;
-                }
-
-                OnPropertyChanged(nameof(HasNotes));
-            }
-        }
+        get => _newNote;
+        set => SetProperty(ref _newNote, value);
     }
 
-    public bool HasNotes =>
-        !string.IsNullOrWhiteSpace(Notes);
+    public bool HasNotes => Notes.Count > 0;
 
     public bool IsEditingNotes
     {
         get => _isEditingNotes;
         set => SetProperty(ref _isEditingNotes, value);
     }
+
+    public string SaveNoteButtonText =>
+        _editingNote == null ? "Save Note" : "Update Note";
 
     public AsyncRelayCommand StartEditingNotesCommand { get; }
     public AsyncRelayCommand SaveNotesCommand { get; }
@@ -67,10 +66,13 @@ public class InspectionDetailViewModel : BaseViewModel
     // Constructor used by dependency injection.
     public InspectionDetailViewModel(
         IInspectionRepository repository,
-        InspectionSyncService syncService)
+        InspectionSyncService syncService,
+        ILogger<InspectionDetailViewModel>? logger = null)
     {
         _repository = repository;
         _syncService = syncService;
+        _logger = logger ?? NullLogger<InspectionDetailViewModel>.Instance;
+        Notes.CollectionChanged += OnNotesCollectionChanged;
 
         StartEditingNotesCommand =
             new AsyncRelayCommand(StartEditingNotesAsync);
@@ -90,6 +92,8 @@ public class InspectionDetailViewModel : BaseViewModel
     {
         _repository = repository;
         _syncService = null;
+        _logger = NullLogger<InspectionDetailViewModel>.Instance;
+        Notes.CollectionChanged += OnNotesCollectionChanged;
 
         StartEditingNotesCommand =
             new AsyncRelayCommand(StartEditingNotesAsync);
@@ -104,90 +108,145 @@ public class InspectionDetailViewModel : BaseViewModel
             new AsyncRelayCommand(DeleteNotesAsync);
     }
 
-    // Load the selected inspection from SQLite.
+    // Load the selected inspection and its notes from SQLite.
     public async Task LoadInspectionAsync(int inspectionId)
     {
         Inspection = await _repository.GetByIdAsync(inspectionId);
+        Notes.Clear();
 
-        _originalNotes = Inspection?.Notes ?? string.Empty;
+        if (Inspection != null)
+        {
+            List<InspectionNote> notes =
+                await _repository.GetNotesAsync(Inspection.Id);
 
+            foreach (InspectionNote note in notes)
+            {
+                Notes.Add(note);
+            }
+        }
+
+        NewNote = string.Empty;
         IsEditingNotes = false;
     }
-    // Start adding or editing notes.
+
     private Task StartEditingNotesAsync()
     {
         if (Inspection == null)
-        {
             return Task.CompletedTask;
-        }
 
-        _originalNotes = Notes;
+        _editingNote = null;
+        OnPropertyChanged(nameof(SaveNoteButtonText));
+        NewNote = string.Empty;
         IsEditingNotes = true;
-
         return Task.CompletedTask;
     }
 
-    // Save notes locally and mark the inspection for synchronization.
+    public void StartEditingNote(InspectionNote note)
+    {
+        if (Inspection == null || !Notes.Contains(note))
+            return;
+
+        _editingNote = note;
+        OnPropertyChanged(nameof(SaveNoteButtonText));
+        NewNote = note.Text;
+        IsEditingNotes = true;
+    }
+
     private async Task SaveNotesAsync()
     {
-        if (Inspection == null)
-        {
+        if (Inspection == null || string.IsNullOrWhiteSpace(NewNote))
             return;
+
+        if (_editingNote == null)
+        {
+            InspectionNote note = new()
+            {
+                InspectionId = Inspection.Id,
+                Text = NewNote.Trim(),
+                CreatedAt = DateTime.UtcNow
+            };
+
+            await _repository.AddNoteAsync(note);
+            Notes.Add(note);
+        }
+        else
+        {
+            int noteIndex = Notes.IndexOf(_editingNote);
+            _editingNote.Text = NewNote.Trim();
+            await _repository.UpdateNoteAsync(_editingNote);
+            Notes[noteIndex] = new InspectionNote
+            {
+                Id = _editingNote.Id,
+                InspectionId = _editingNote.InspectionId,
+                Text = _editingNote.Text,
+                CreatedAt = _editingNote.CreatedAt
+            };
         }
 
-        Inspection.Notes = Notes;
+        Inspection.Notes = FormatNotesForLegacyApi();
         Inspection.PendingSync = true;
-
-        // Save locally before attempting API synchronization.
         await _repository.UpdateAsync(Inspection);
 
+        _editingNote = null;
+        OnPropertyChanged(nameof(SaveNoteButtonText));
+        NewNote = string.Empty;
         IsEditingNotes = false;
-
         NotesSaved?.Invoke();
-
-        // Attempt synchronization in the background.
         _ = SyncPendingSafelyAsync();
     }
 
-    // Cancel editing and restore original notes.
     private Task CancelEditingNotesAsync()
     {
-        Notes = _originalNotes;
-
+        _editingNote = null;
+        OnPropertyChanged(nameof(SaveNoteButtonText));
+        NewNote = string.Empty;
         IsEditingNotes = false;
-
         return Task.CompletedTask;
     }
 
-    // Request confirmation before deleting.
     private Task DeleteNotesAsync()
     {
         DeleteRequested?.Invoke();
-
         return Task.CompletedTask;
     }
 
-    // Delete notes locally and mark the inspection for synchronization.
     public async Task ConfirmDeleteNotesAsync()
     {
         if (Inspection == null)
-        {
             return;
-        }
 
-        Notes = string.Empty;
+        await _repository.DeleteNotesAsync(Inspection.Id);
+        Notes.Clear();
         Inspection.Notes = string.Empty;
         Inspection.PendingSync = true;
-
-        // Save the deletion locally first.
         await _repository.UpdateAsync(Inspection);
 
         IsEditingNotes = false;
-
         NotesDeleted?.Invoke();
-
-        // Attempt synchronization in the background.
         _ = SyncPendingSafelyAsync();
+    }
+
+    public async Task DeleteNoteAsync(InspectionNote note)
+    {
+        if (Inspection == null || !Notes.Contains(note))
+            return;
+
+        await _repository.DeleteNoteAsync(note.Id);
+        Notes.Remove(note);
+        Inspection.Notes = FormatNotesForLegacyApi();
+        Inspection.PendingSync = true;
+        await _repository.UpdateAsync(Inspection);
+        _ = SyncPendingSafelyAsync();
+    }
+
+    private string FormatNotesForLegacyApi() =>
+        string.Join(Environment.NewLine, Notes.Select(note => note.Text));
+
+    private void OnNotesCollectionChanged(
+        object? sender,
+        NotifyCollectionChangedEventArgs e)
+    {
+        OnPropertyChanged(nameof(HasNotes));
     }
 
     // Attempt synchronization without interrupting local operations.
@@ -204,8 +263,9 @@ public class InspectionDetailViewModel : BaseViewModel
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine(
-                $"Inspection synchronization failed: {ex.Message}");
+            _logger.LogError(
+                ex,
+                "Inspection synchronization failed.");
         }
     }
 }

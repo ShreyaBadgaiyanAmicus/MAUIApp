@@ -2,6 +2,7 @@
 using InspectorManagementApplication.Services;
 using InspectorManagementApplication.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace InspectorManagementApplication.Views;
 
@@ -10,17 +11,20 @@ public partial class DashboardPage : ContentPage
     private readonly DashboardViewModel _viewModel;
     private readonly AuthSessionService _authSessionService;
     private readonly IServiceProvider _serviceProvider;
+    private readonly ILogger<DashboardPage> _logger;
 
     public DashboardPage(
         DashboardViewModel viewModel,
         AuthSessionService authSessionService,
-        IServiceProvider serviceProvider)
+        IServiceProvider serviceProvider,
+        ILogger<DashboardPage> logger)
     {
         InitializeComponent();
 
         _viewModel = viewModel;
         _authSessionService = authSessionService;
         _serviceProvider = serviceProvider;
+        _logger = logger;
 
         BindingContext = _viewModel;
     }
@@ -69,8 +73,9 @@ public partial class DashboardPage : ContentPage
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine(
-                $"Logout failed: {ex.Message}");
+            _logger.LogError(
+                ex,
+                "Logout failed.");
 
             await DisplayAlert(
                 "Logout Failed",

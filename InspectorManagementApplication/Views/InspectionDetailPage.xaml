@@ -7,6 +7,13 @@
     BackgroundColor="{StaticResource Gray100}"
     SafeAreaEdges="All">
 
+    <ContentPage.ToolbarItems>
+        <ToolbarItem
+            Text="Edit"
+            Order="Primary"
+            Clicked="OnEditInspectionClicked" />
+    </ContentPage.ToolbarItems>
+
     <ScrollView>
         <VerticalStackLayout
             Padding="{StaticResource PagePadding}"
@@ -230,6 +237,21 @@
                 </VerticalStackLayout>
             </Border>
 
+            <Border
+                Style="{StaticResource InspectionDetailCardStyle}"
+                IsVisible="{Binding HasInspectionPhoto}">
+                <VerticalStackLayout Spacing="{StaticResource SmallSpacing}">
+                    <Label
+                        Text="Inspection Photo"
+                        Style="{StaticResource InspectionDetailSectionTitleStyle}" />
+                    <Image
+                        Source="{Binding Inspection.PhotoPath}"
+                        HeightRequest="280"
+                        WidthRequest="{OnPlatform Default=360, Android=320, iOS=320, WinUI=640}"
+                        Aspect="AspectFit" />
+                </VerticalStackLayout>
+            </Border>
+
             <!-- Inspector Information -->
             <Border Style="{StaticResource InspectionDetailCardStyle}">
 
@@ -247,43 +269,38 @@
                         Text="{Binding Inspection.InspectorName, TargetNullValue='Not assigned'}"
                         Style="{StaticResource InspectionDetailValueStyle}" />
 
+                    <Label
+                        Text="FOLLOW-UP REQUIRED"
+                        Style="{StaticResource InspectionDetailFieldLabelStyle}" />
+
+                    <Label
+                        Text="No"
+                        Style="{StaticResource InspectionDetailValueStyle}">
+                        <Label.Triggers>
+                            <DataTrigger
+                                TargetType="Label"
+                                Binding="{Binding Inspection.RequiresFollowUp}"
+                                Value="True">
+                                <Setter Property="Text" Value="Yes" />
+                            </DataTrigger>
+                        </Label.Triggers>
+                    </Label>
+
                 </VerticalStackLayout>
             </Border>
 
             <!-- Inspection Notes -->
             <Border Style="{StaticResource InspectionDetailCardStyle}">
-
                 <VerticalStackLayout Spacing="12">
-
                     <Label
                         Text="Inspection Notes"
                         Style="{StaticResource InspectionDetailSectionTitleStyle}" />
 
-                    <!-- Display existing notes -->
-                    <Label
-                        Text="{Binding Notes}"
-                        FontSize="14"
-                        TextColor="#1E293B"
-                        LineBreakMode="WordWrap"
-                        IsVisible="False">
-
-                        <Label.Triggers>
-                            <DataTrigger
-                                TargetType="Label"
-                                Binding="{Binding HasNotes}"
-                                Value="True">
-                                <Setter Property="IsVisible" Value="True" />
-                            </DataTrigger>
-                        </Label.Triggers>
-                    </Label>
-
-                    <!-- Empty notes message -->
                     <Label
                         Text="No notes added yet."
                         FontSize="{StaticResource CaptionFontSize}"
                         TextColor="{StaticResource Gray400}"
                         IsVisible="False">
-
                         <Label.Triggers>
                             <MultiTrigger TargetType="Label">
                                 <MultiTrigger.Conditions>
@@ -295,20 +312,82 @@
                         </Label.Triggers>
                     </Label>
 
-                    <!-- Add Notes button -->
+                    <VerticalStackLayout
+                        BindableLayout.ItemsSource="{Binding Notes}"
+                        Spacing="8">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate>
+                                <Border
+                                    Padding="12"
+                                    BackgroundColor="{StaticResource Gray50}"
+                                    Stroke="#E2E8F0"
+                                    StrokeShape="RoundRectangle 8">
+                                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                                        <VerticalStackLayout Spacing="5">
+                                            <Label
+                                                Text="{Binding Text}"
+                                                FontSize="14"
+                                                TextColor="#1E293B"
+                                                LineBreakMode="WordWrap" />
+                                            <Label
+                                                Text="{Binding CreatedAt, StringFormat='{0:dd MMM yyyy, HH:mm}'}"
+                                                FontSize="12"
+                                                TextColor="{StaticResource Gray400}" />
+                                        </VerticalStackLayout>
+                                        <Button
+                                            Grid.Column="1"
+                                            Text="Edit"
+                                            CommandParameter="{Binding .}"
+                                            Clicked="OnEditNoteClicked"
+                                            BackgroundColor="{StaticResource PriorityLowBackground}"
+                                            TextColor="{StaticResource Primary}"
+                                            CornerRadius="{StaticResource SmallCornerRadius}"
+                                            VerticalOptions="Center" />
+                                        <Button
+                                            Grid.Column="2"
+                                            Text="Delete"
+                                            CommandParameter="{Binding .}"
+                                            Clicked="OnDeleteNoteClicked"
+                                            BackgroundColor="{StaticResource PriorityHighBackground}"
+                                            TextColor="{StaticResource PriorityHigh}"
+                                            CornerRadius="{StaticResource SmallCornerRadius}"
+                                            VerticalOptions="Center" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+
                     <Button
-                        Text="Add Notes"
+                        Text="Add Note"
                         Command="{Binding StartEditingNotesCommand}"
                         BackgroundColor="{StaticResource Primary}"
                         TextColor="{StaticResource White}"
                         CornerRadius="{StaticResource SmallCornerRadius}"
                         HeightRequest="46"
                         IsVisible="False">
+                        <Button.Triggers>
+                            <DataTrigger
+                                TargetType="Button"
+                                Binding="{Binding IsEditingNotes}"
+                                Value="False">
+                                <Setter Property="IsVisible" Value="True" />
+                            </DataTrigger>
+                        </Button.Triggers>
+                    </Button>
 
+                    <Button
+                        Text="Delete All Notes"
+                        Command="{Binding DeleteNotesCommand}"
+                        BackgroundColor="{StaticResource PriorityHighBackground}"
+                        TextColor="{StaticResource PriorityHigh}"
+                        CornerRadius="{StaticResource SmallCornerRadius}"
+                        HeightRequest="44"
+                        IsVisible="False">
                         <Button.Triggers>
                             <MultiTrigger TargetType="Button">
                                 <MultiTrigger.Conditions>
-                                    <BindingCondition Binding="{Binding HasNotes}" Value="False" />
+                                    <BindingCondition Binding="{Binding HasNotes}" Value="True" />
                                     <BindingCondition Binding="{Binding IsEditingNotes}" Value="False" />
                                 </MultiTrigger.Conditions>
                                 <Setter Property="IsVisible" Value="True" />
@@ -316,66 +395,15 @@
                         </Button.Triggers>
                     </Button>
 
-                    <!-- Edit and Delete buttons -->
-                    <Grid
-                        ColumnDefinitions="*,*"
-                        ColumnSpacing="{StaticResource CompactControlSpacing}">
-
-                        <Button
-                            Grid.Column="0"
-                            Text="Edit Notes"
-                            Command="{Binding StartEditingNotesCommand}"
-                            BackgroundColor="{StaticResource PriorityLowBackground}"
-                            TextColor="{StaticResource Primary}"
-                            CornerRadius="{StaticResource SmallCornerRadius}"
-                            HeightRequest="44"
-                            IsVisible="False">
-
-                            <Button.Triggers>
-                                <MultiTrigger TargetType="Button">
-                                    <MultiTrigger.Conditions>
-                                        <BindingCondition Binding="{Binding HasNotes}" Value="True" />
-                                        <BindingCondition Binding="{Binding IsEditingNotes}" Value="False" />
-                                    </MultiTrigger.Conditions>
-                                    <Setter Property="IsVisible" Value="True" />
-                                </MultiTrigger>
-                            </Button.Triggers>
-                        </Button>
-
-                        <Button
-                            Grid.Column="1"
-                            Text="Delete Notes"
-                            Command="{Binding DeleteNotesCommand}"
-                            BackgroundColor="{StaticResource PriorityHighBackground}"
-                            TextColor="{StaticResource PriorityHigh}"
-                            CornerRadius="{StaticResource SmallCornerRadius}"
-                            HeightRequest="44"
-                            IsVisible="False">
-
-                            <Button.Triggers>
-                                <MultiTrigger TargetType="Button">
-                                    <MultiTrigger.Conditions>
-                                        <BindingCondition Binding="{Binding HasNotes}" Value="True" />
-                                        <BindingCondition Binding="{Binding IsEditingNotes}" Value="False" />
-                                    </MultiTrigger.Conditions>
-                                    <Setter Property="IsVisible" Value="True" />
-                                </MultiTrigger>
-                            </Button.Triggers>
-                        </Button>
-
-                    </Grid>
-
-                    <!-- Notes Editor -->
                     <Editor
-                        Text="{Binding Notes, Mode=TwoWay}"
-                        Placeholder="Enter inspection notes..."
+                        Text="{Binding NewNote, Mode=TwoWay}"
+                        Placeholder="Enter a note..."
                         AutoSize="TextChanges"
                         MinimumHeightRequest="120"
                         FontSize="{StaticResource InspectionDetailBodyFontSize}"
                         TextColor="{StaticResource Gray900}"
                         BackgroundColor="{StaticResource Gray50}"
                         IsVisible="False">
-
                         <Editor.Triggers>
                             <DataTrigger
                                 TargetType="Editor"
@@ -386,21 +414,18 @@
                         </Editor.Triggers>
                     </Editor>
 
-                    <!-- Save and Cancel buttons -->
                     <Grid
                         ColumnDefinitions="*,*"
                         ColumnSpacing="{StaticResource CompactControlSpacing}">
-
                         <Button
                             Grid.Column="0"
-                            Text="Save"
+                            Text="{Binding SaveNoteButtonText}"
                             Command="{Binding SaveNotesCommand}"
                             BackgroundColor="{StaticResource Primary}"
                             TextColor="{StaticResource White}"
                             CornerRadius="{StaticResource SmallCornerRadius}"
                             HeightRequest="44"
                             IsVisible="False">
-
                             <Button.Triggers>
                                 <DataTrigger
                                     TargetType="Button"
@@ -410,7 +435,6 @@
                                 </DataTrigger>
                             </Button.Triggers>
                         </Button>
-
                         <Button
                             Grid.Column="1"
                             Text="Cancel"
@@ -420,7 +444,6 @@
                             CornerRadius="{StaticResource SmallCornerRadius}"
                             HeightRequest="44"
                             IsVisible="False">
-
                             <Button.Triggers>
                                 <DataTrigger
                                     TargetType="Button"
@@ -430,9 +453,7 @@
                                 </DataTrigger>
                             </Button.Triggers>
                         </Button>
-
                     </Grid>
-
                 </VerticalStackLayout>
             </Border>
 

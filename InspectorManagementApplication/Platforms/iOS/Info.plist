@@ -4,6 +4,10 @@
 <dict>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Take photos to attach evidence to site inspections.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Select photos from your library to attach evidence to site inspections.</string>
 	<key>UIDeviceFamily</key>
 	<array>
 		<integer>1</integer>

@@ -3,7 +3,7 @@
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     x:Class="InspectorManagementApplication.Views.NewInspectionPage"
-    Title="New Inspection"
+    Title="{Binding FormTitle}"
     BackgroundColor="{StaticResource Gray100}"
     SafeAreaEdges="All">
 
@@ -15,7 +15,7 @@
             <!-- Page Heading -->
             <VerticalStackLayout Spacing="{StaticResource ExtraSmallSpacing}">
                 <Label
-                    Text="Create Inspection"
+                    Text="{Binding FormTitle}"
                     Style="{StaticResource PageTitleStyle}" />
 
                 <Label
@@ -37,8 +37,13 @@
                     <Border Style="{StaticResource InputBorderStyle}">
                         <Entry
                             Placeholder="Enter inspection title"
+                            MaxLength="120"
                             Text="{Binding Title, Mode=TwoWay}" />
                     </Border>
+                    <Label
+                        Text="{Binding TitleError}"
+                        TextColor="{StaticResource ErrorColor}"
+                        IsVisible="{Binding TitleError, Converter={StaticResource StringNotEmptyConverter}}" />
 
                     <!-- Site Name -->
                     <Label
@@ -48,8 +53,13 @@
                     <Border Style="{StaticResource InputBorderStyle}">
                         <Entry
                             Placeholder="Enter site name"
+                            MaxLength="120"
                             Text="{Binding SiteName, Mode=TwoWay}" />
                     </Border>
+                    <Label
+                        Text="{Binding SiteNameError}"
+                        TextColor="{StaticResource ErrorColor}"
+                        IsVisible="{Binding SiteNameError, Converter={StaticResource StringNotEmptyConverter}}" />
 
                     <!-- Status -->
                     <Label
@@ -68,6 +78,10 @@
                             </Picker.Items>
                         </Picker>
                     </Border>
+                    <Label
+                        Text="{Binding StatusError}"
+                        TextColor="{StaticResource ErrorColor}"
+                        IsVisible="{Binding StatusError, Converter={StaticResource StringNotEmptyConverter}}" />
 
                     <!-- Priority -->
                     <Label
@@ -86,6 +100,10 @@
                             </Picker.Items>
                         </Picker>
                     </Border>
+                    <Label
+                        Text="{Binding PriorityError}"
+                        TextColor="{StaticResource ErrorColor}"
+                        IsVisible="{Binding PriorityError, Converter={StaticResource StringNotEmptyConverter}}" />
 
                     <!-- Scheduled Date -->
                     <Label
@@ -97,6 +115,10 @@
                             Date="{Binding ScheduledOn, Mode=TwoWay}"
                             Format="dd MMM yyyy" />
                     </Border>
+                    <Label
+                        Text="{Binding ScheduledOnError}"
+                        TextColor="{StaticResource ErrorColor}"
+                        IsVisible="{Binding ScheduledOnError, Converter={StaticResource StringNotEmptyConverter}}" />
 
                     <!-- Inspector Name -->
                     <Label
@@ -106,8 +128,63 @@
                     <Border Style="{StaticResource InputBorderStyle}">
                         <Entry
                             Placeholder="Enter inspector name"
+                            MaxLength="100"
                             Text="{Binding InspectorName, Mode=TwoWay}" />
                     </Border>
+                    <Label
+                        Text="{Binding InspectorNameError}"
+                        TextColor="{StaticResource ErrorColor}"
+                        IsVisible="{Binding InspectorNameError, Converter={StaticResource StringNotEmptyConverter}}" />
+
+                    <Grid ColumnDefinitions="*,Auto">
+                        <Label
+                            Text="Requires follow-up"
+                            Style="{StaticResource FormLabelStyle}"
+                            VerticalOptions="Center" />
+                        <Switch
+                            Grid.Column="1"
+                            IsToggled="{Binding RequiresFollowUp, Mode=TwoWay}"
+                            OnColor="{StaticResource Primary}"
+                            VerticalOptions="Center" />
+                    </Grid>
+
+                    <Label
+                        Text="Inspection Photo"
+                        Style="{StaticResource FormLabelStyle}" />
+
+                    <Image
+                        Source="{Binding PhotoPath}"
+                        HeightRequest="220"
+                        WidthRequest="320"
+                        Aspect="AspectFit"
+                        IsVisible="{Binding HasPhoto}" />
+
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="{StaticResource SmallSpacing}">
+                        <Button
+                            Grid.Column="0"
+                            Text="Take Photo"
+                            Command="{Binding CapturePhotoCommand}"
+                            BackgroundColor="{StaticResource SoftPrimaryBackground}"
+                            TextColor="{StaticResource Primary}" />
+                        <Button
+                            Grid.Column="1"
+                            Text="Choose Photo"
+                            Command="{Binding PickPhotoCommand}"
+                            BackgroundColor="{StaticResource SoftPrimaryBackground}"
+                            TextColor="{StaticResource Primary}" />
+                    </Grid>
+
+                    <Button
+                        Text="Remove Photo"
+                        Command="{Binding RemovePhotoCommand}"
+                        IsVisible="{Binding HasPhoto}"
+                        BackgroundColor="{StaticResource Gray200}"
+                        TextColor="{StaticResource Gray700}" />
+
+                    <Label
+                        Text="{Binding PhotoStatusMessage}"
+                        TextColor="{StaticResource Gray600}"
+                        IsVisible="{Binding PhotoStatusMessage, Converter={StaticResource StringNotEmptyConverter}}" />
 
                     <!-- Notes -->
                     <Label
@@ -125,6 +202,11 @@
                 </VerticalStackLayout>
             </Border>
 
+            <Label
+                Text="{Binding SaveResultMessage}"
+                TextColor="{Binding SaveResultColor}"
+                IsVisible="{Binding SaveResultMessage, Converter={StaticResource StringNotEmptyConverter}}" />
+
             <!-- Save and Cancel -->
             <Grid
                 ColumnDefinitions="*,*"
@@ -132,8 +214,9 @@
 
                 <Button
                     Grid.Column="0"
-                    Text="Save Inspection"
+                    Text="{Binding SaveButtonText}"
                     Command="{Binding SaveCommand}"
+                    IsEnabled="{Binding IsFormValid}"
                     Style="{StaticResource PrimaryButtonStyle}"
                     FontSize="{StaticResource CaptionFontSize}"
                     HeightRequest="48" />

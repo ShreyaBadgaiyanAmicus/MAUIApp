@@ -5,6 +5,8 @@ using InspectorManagementApplication.Commands;
 using InspectorManagementApplication.Models;
 using InspectorManagementApplication.Repositories;
 using InspectorManagementApplication.Services;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace InspectorManagementApplication.ViewModels;
 
@@ -16,6 +18,7 @@ public class InspectionListViewModel : BaseViewModel
     private readonly InspectionFileService _fileService;
     private readonly IApiService? _apiService;
     private readonly InspectionSyncService? _syncService;
+    private readonly ILogger<InspectionListViewModel> _logger;
 
     // Prevent automatic and manual refreshes from overlapping.
     private readonly SemaphoreSlim _refreshLock = new(1, 1);
@@ -33,10 +36,15 @@ public class InspectionListViewModel : BaseViewModel
     private string _syncStatusMessage = "Not synchronized yet.";
     private string _refreshStatusMessage = string.Empty;
     private int _pendingSyncCount;
+    private ObservableCollection<Inspection> _inspections = new();
 
     private List<Inspection> _allInspections = new();
 
-    public ObservableCollection<Inspection> Inspections { get; } = new();
+    public ObservableCollection<Inspection> Inspections
+    {
+        get => _inspections;
+        private set => SetProperty(ref _inspections, value);
+    }
 
     public List<string> StatusFilters { get; } = new()
     {
@@ -161,13 +169,15 @@ public class InspectionListViewModel : BaseViewModel
         InspectionFileService fileService,
         IApiService apiService,
         InspectionSyncService syncService,
-        IConnectivityService connectivityService)
+        IConnectivityService connectivityService,
+        ILogger<InspectionListViewModel>? logger = null)
         : base(connectivityService)
     {
         _repository = repository;
         _fileService = fileService;
         _apiService = apiService;
         _syncService = syncService;
+        _logger = logger ?? NullLogger<InspectionListViewModel>.Instance;
 
         InitializeCommands();
         SubscribeToSyncEvents();
@@ -187,6 +197,7 @@ public class InspectionListViewModel : BaseViewModel
         _repository = repository;
         _fileService = fileService;
         _apiService = apiService;
+        _logger = NullLogger<InspectionListViewModel>.Instance;
 
         InitializeCommands();
     }
@@ -301,8 +312,9 @@ public class InspectionListViewModel : BaseViewModel
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine(
-                $"Unable to reload inspections after sync: {ex.Message}");
+            _logger.LogError(
+                ex,
+                "Unable to reload inspections after synchronization.");
         }
     }
 
@@ -352,11 +364,10 @@ public class InspectionListViewModel : BaseViewModel
             })
             .ToList();
 
-        Inspections.Clear();
         HasInspections = filteredInspections.Count > 0;
 
-        foreach (Inspection inspection in filteredInspections)
-            Inspections.Add(inspection);
+        // Replace the collection in one notification instead of raising one per item.
+        Inspections = new ObservableCollection<Inspection>(filteredInspections);
     }
 
     // Page opening: load local data immediately, then synchronize and refresh silently.
@@ -370,8 +381,9 @@ public class InspectionListViewModel : BaseViewModel
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine(
-                $"Local inspection loading failed: {ex.Message}");
+            _logger.LogError(
+                ex,
+                "Local inspection loading failed.");
 
             RefreshStatusMessage =
                 "Unable to load locally saved inspections.";
@@ -423,8 +435,9 @@ public class InspectionListViewModel : BaseViewModel
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine(
-                $"Manual API refresh failed: {ex.Message}");
+            _logger.LogError(
+                ex,
+                "Manual API refresh failed.");
 
             RefreshStatusMessage =
                 "Showing locally saved data. Server refresh is unavailable.";
@@ -501,6 +514,8 @@ public class InspectionListViewModel : BaseViewModel
                 localInspection.Priority = apiInspection.Priority;
                 localInspection.ScheduledOn = apiInspection.ScheduledOn;
                 localInspection.InspectorName = apiInspection.InspectorName;
+                localInspection.RequiresFollowUp =
+                    apiInspection.RequiresFollowUp;
                 localInspection.Notes = apiInspection.Notes;
 
                 await _repository.UpdateAsync(localInspection);
@@ -546,8 +561,9 @@ public class InspectionListViewModel : BaseViewModel
                 }
                 catch (Exception ex)
                 {
-                    System.Diagnostics.Debug.WriteLine(
-                        $"Automatic synchronization failed: {ex.Message}");
+                    _logger.LogError(
+                        ex,
+                        "Automatic synchronization failed.");
                 }
             }
 
@@ -571,8 +587,9 @@ public class InspectionListViewModel : BaseViewModel
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine(
-                $"Background API refresh failed: {ex.Message}");
+            _logger.LogError(
+                ex,
+                "Background API refresh failed.");
 
             RefreshStatusMessage =
                 "Showing locally saved data. Server refresh is unavailable.";
@@ -597,8 +614,9 @@ public class InspectionListViewModel : BaseViewModel
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine(
-                $"Export failed: {ex.Message}");
+            _logger.LogError(
+                ex,
+                "Inspection export failed.");
 
             FileOperationMessage =
                 "Unable to export inspections. Please try again.";
@@ -633,8 +651,9 @@ public class InspectionListViewModel : BaseViewModel
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine(
-                $"Import failed: {ex.Message}");
+            _logger.LogError(
+                ex,
+                "Inspection import failed.");
 
             FileOperationMessage =
                 "Unable to import inspections. Please check the JSON file.";

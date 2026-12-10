@@ -23,6 +23,7 @@ public class InspectionDatabase
     private async Task InitializeAsync()
     {
         await _database.CreateTableAsync<Inspection>();
+        await _database.CreateTableAsync<InspectionNote>();
 
         List<SQLiteConnection.ColumnInfo> columns =
             await _database.GetTableInfoAsync(nameof(Inspection));
@@ -52,6 +53,30 @@ public class InspectionDatabase
         // Do not automatically populate RemoteId from local Id.
         // A null RemoteId identifies a locally created record
         // that still needs to be POSTed to the API.
+
+        columns = await _database.GetTableInfoAsync(nameof(Inspection));
+
+        bool followUpColumnExists = columns.Any(
+            column => column.Name == nameof(Inspection.RequiresFollowUp));
+
+        if (!followUpColumnExists)
+        {
+            await _database.ExecuteAsync(
+                "ALTER TABLE Inspection ADD COLUMN RequiresFollowUp INTEGER NOT NULL DEFAULT 0");
+        }
+
+        columns = await _database.GetTableInfoAsync(nameof(Inspection));
+
+        bool photoPathColumnExists = columns.Any(
+            column => column.Name == nameof(Inspection.PhotoPath));
+
+        if (!photoPathColumnExists)
+        {
+            await _database.ExecuteAsync(
+                "ALTER TABLE Inspection ADD COLUMN PhotoPath TEXT NULL");
+        }
+
+        await MigrateLegacyNotesAsync();
 
         int inspectionCount = await _database
             .Table<Inspection>()
@@ -164,6 +189,34 @@ public class InspectionDatabase
             };
 
             await _database.InsertAllAsync(sampleInspections);
+        }
+    }
+
+    private async Task MigrateLegacyNotesAsync()
+    {
+        List<Inspection> inspections = await _database
+            .Table<Inspection>()
+            .ToListAsync();
+
+        foreach (Inspection inspection in inspections)
+        {
+            if (string.IsNullOrWhiteSpace(inspection.Notes))
+                continue;
+
+            int noteCount = await _database
+                .Table<InspectionNote>()
+                .Where(note => note.InspectionId == inspection.Id)
+                .CountAsync();
+
+            if (noteCount == 0)
+            {
+                await _database.InsertAsync(new InspectionNote
+                {
+                    InspectionId = inspection.Id,
+                    Text = inspection.Notes,
+                    CreatedAt = DateTime.UtcNow
+                });
+            }
         }
     }
 

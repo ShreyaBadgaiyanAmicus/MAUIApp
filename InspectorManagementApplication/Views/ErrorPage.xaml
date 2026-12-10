@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="InspectorManagementApplication.Views.ErrorPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    Title="Something went wrong"
+    BackgroundColor="{StaticResource Gray100}">
+
+    <Grid Padding="24">
+        <VerticalStackLayout
+            VerticalOptions="Center"
+            HorizontalOptions="Center"
+            Spacing="16">
+
+            <Label
+                Text="Something went wrong"
+                FontSize="24"
+                FontAttributes="Bold"
+                HorizontalTextAlignment="Center"
+                TextColor="{StaticResource Slate700}" />
+
+            <Label
+                Text="We couldn't complete your request. Please try again later."
+                FontSize="15"
+                HorizontalTextAlignment="Center"
+                TextColor="{StaticResource Slate700}" />
+
+            <Button
+                Text="Return to Login"
+                Clicked="OnReturnToLoginClicked"
+                HorizontalOptions="Center" />
+
+        </VerticalStackLayout>
+    </Grid>
+</ContentPage>

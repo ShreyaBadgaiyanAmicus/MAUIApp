@@ -22,5 +22,7 @@ public class InspectionDto
 
     public string InspectorName { get; set; } = string.Empty;
 
+    public bool RequiresFollowUp { get; set; }
+
     public string Notes { get; set; } = string.Empty;
 }

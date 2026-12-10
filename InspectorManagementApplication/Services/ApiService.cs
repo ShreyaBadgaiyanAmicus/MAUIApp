@@ -6,12 +6,14 @@ using System.Text.Json;
 using InspectorManagementApplication.DTOs;
 using InspectorManagementApplication.Mappers;
 using InspectorManagementApplication.Models;
+using Microsoft.Extensions.Logging;
 
 namespace InspectorManagementApplication.Services;
 
 public class ApiService : IApiService
 {
     private readonly HttpClient _httpClient;
+    private readonly ILogger<ApiService> _logger;
 
     private const int MaxGetRetries = 2;
     private const int GetAttemptTimeoutSeconds = 5;
@@ -22,15 +24,20 @@ public class ApiService : IApiService
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase
     };
 
-    public ApiService(HttpClient httpClient)
+    public ApiService(
+        HttpClient httpClient,
+        ILogger<ApiService> logger)
     {
         _httpClient = httpClient;
+        _logger = logger;
     }
 
     // GET: Retrieve all inspections with retry and cancellation support.
     public async Task<List<Inspection>> GetInspectionsAsync(
         CancellationToken cancellationToken = default)
     {
+        _logger.LogDebug("Requesting all inspections.");
+
         using HttpResponseMessage response =
             await SendGetWithRetryAsync(
                 "inspections",
@@ -46,12 +53,22 @@ public class ApiService : IApiService
                     json,
                     JsonOptions) ?? new List<InspectionDto>();
 
-            return inspectionDtos
+            List<Inspection> inspections = inspectionDtos
                 .Select(InspectionMapper.ToModel)
                 .ToList();
+
+            _logger.LogInformation(
+                "Successfully retrieved {InspectionCount} inspections.",
+                inspections.Count);
+
+            return inspections;
         }
-        catch (JsonException)
+        catch (JsonException ex)
         {
+            _logger.LogError(
+                ex,
+                "Failed to deserialize the inspections response.");
+
             throw new ApiException(
                 "The server returned data that could not be processed.");
         }
@@ -62,13 +79,23 @@ public class ApiService : IApiService
         string id,
         CancellationToken cancellationToken = default)
     {
+        _logger.LogDebug(
+            "Requesting inspection with remote ID {RemoteId}.",
+            id);
+
         using HttpResponseMessage response =
             await SendGetWithRetryAsync(
                 $"inspections/{Uri.EscapeDataString(id)}",
                 cancellationToken);
 
         if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            _logger.LogInformation(
+                "Inspection with remote ID {RemoteId} was not found.",
+                id);
+
             return null;
+        }
 
         string json = await response.Content.ReadAsStringAsync(
             cancellationToken);
@@ -84,8 +111,13 @@ public class ApiService : IApiService
                 ? null
                 : InspectionMapper.ToModel(inspectionDto);
         }
-        catch (JsonException)
+        catch (JsonException ex)
         {
+            _logger.LogError(
+                ex,
+                "Failed to deserialize inspection {RemoteId}.",
+                id);
+
             throw new ApiException(
                 "The server returned data that could not be processed.");
         }
@@ -97,6 +129,9 @@ public class ApiService : IApiService
         Inspection inspection,
         CancellationToken cancellationToken = default)
     {
+        _logger.LogInformation(
+            "Sending request to create a new inspection.");
+
         InspectionDto inspectionDto =
             InspectionMapper.ToDto(inspection);
 
@@ -130,16 +165,29 @@ public class ApiService : IApiService
                     responseJson,
                     JsonOptions);
         }
-        catch (JsonException)
+        catch (JsonException ex)
         {
+            _logger.LogError(
+                ex,
+                "Failed to deserialize the create inspection response.");
+
             throw new ApiException(
                 "The server returned an invalid response after creating the inspection.");
         }
 
-        return createdDto == null
-            ? throw new ApiException(
-                "The server did not return the created inspection.")
-            : InspectionMapper.ToModel(createdDto);
+        if (createdDto == null)
+        {
+            _logger.LogError(
+                "The server returned an empty create inspection response.");
+
+            throw new ApiException(
+                "The server did not return the created inspection.");
+        }
+
+        _logger.LogInformation(
+            "Inspection created successfully.");
+
+        return InspectionMapper.ToModel(createdDto);
     }
 
     // PUT: Update an existing inspection using its remote string ID.
@@ -149,6 +197,10 @@ public class ApiService : IApiService
         Inspection inspection,
         CancellationToken cancellationToken = default)
     {
+        _logger.LogInformation(
+            "Sending request to update inspection {RemoteId}.",
+            id);
+
         InspectionDto inspectionDto =
             InspectionMapper.ToDto(inspection);
 
@@ -182,16 +234,32 @@ public class ApiService : IApiService
                     responseJson,
                     JsonOptions);
         }
-        catch (JsonException)
+        catch (JsonException ex)
         {
+            _logger.LogError(
+                ex,
+                "Failed to deserialize the update response for inspection {RemoteId}.",
+                id);
+
             throw new ApiException(
                 "The server returned an invalid response after updating the inspection.");
         }
 
-        return updatedDto == null
-            ? throw new ApiException(
-                "The server did not return the updated inspection.")
-            : InspectionMapper.ToModel(updatedDto);
+        if (updatedDto == null)
+        {
+            _logger.LogError(
+                "The server returned an empty update response for inspection {RemoteId}.",
+                id);
+
+            throw new ApiException(
+                "The server did not return the updated inspection.");
+        }
+
+        _logger.LogInformation(
+            "Inspection {RemoteId} updated successfully.",
+            id);
+
+        return InspectionMapper.ToModel(updatedDto);
     }
 
     // GET retry logic: initial attempt + maximum two retries.
@@ -231,6 +299,12 @@ public class ApiService : IApiService
 
                 if (shouldRetry)
                 {
+                    _logger.LogWarning(
+                        "GET request failed with status {StatusCode}. Retry {RetryNumber} of {MaxRetries}.",
+                        (int)response.StatusCode,
+                        attempt + 1,
+                        MaxGetRetries);
+
                     response.Dispose();
 
                     await Task.Delay(
@@ -239,6 +313,10 @@ public class ApiService : IApiService
 
                     continue;
                 }
+
+                _logger.LogError(
+                    "GET request failed with HTTP status {StatusCode}.",
+                    (int)response.StatusCode);
 
                 ApiException exception =
                     CreateHttpException(response.StatusCode);
@@ -250,10 +328,18 @@ public class ApiService : IApiService
             catch (OperationCanceledException)
                 when (cancellationToken.IsCancellationRequested)
             {
+                _logger.LogWarning(
+                    "GET request was cancelled.");
+
                 throw;
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException ex)
             {
+                _logger.LogWarning(
+                    ex,
+                    "GET request timed out on attempt {AttemptNumber}.",
+                    attempt + 1);
+
                 if (attempt == MaxGetRetries)
                 {
                     throw new ApiException(
@@ -264,8 +350,13 @@ public class ApiService : IApiService
                     TimeSpan.FromSeconds(attempt + 1),
                     cancellationToken);
             }
-            catch (HttpRequestException)
+            catch (HttpRequestException ex)
             {
+                _logger.LogWarning(
+                    ex,
+                    "GET request failed because of a connection error. Attempt {AttemptNumber}.",
+                    attempt + 1);
+
                 if (attempt == MaxGetRetries)
                 {
                     throw new ApiException(
@@ -277,6 +368,9 @@ public class ApiService : IApiService
                     cancellationToken);
             }
         }
+
+        _logger.LogError(
+            "GET request exhausted all retry attempts.");
 
         throw new ApiException(
             "Unable to retrieve inspections. Please try again.");
@@ -295,6 +389,10 @@ public class ApiService : IApiService
 
             if (!response.IsSuccessStatusCode)
             {
+                _logger.LogError(
+                    "Write request failed with HTTP status {StatusCode}.",
+                    (int)response.StatusCode);
+
                 ApiException exception =
                     CreateHttpException(response.StatusCode);
 
@@ -308,15 +406,26 @@ public class ApiService : IApiService
         catch (OperationCanceledException)
             when (cancellationToken.IsCancellationRequested)
         {
+            _logger.LogWarning(
+                "Write request was cancelled.");
+
             throw;
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException ex)
         {
+            _logger.LogError(
+                ex,
+                "Write request timed out.");
+
             throw new ApiException(
                 "The request timed out. Please check the server before trying again.");
         }
-        catch (HttpRequestException)
+        catch (HttpRequestException ex)
         {
+            _logger.LogError(
+                ex,
+                "Write request failed because of a connection error.");
+
             throw new ApiException(
                 "Unable to connect to the server. Please check your network connection.");
         }

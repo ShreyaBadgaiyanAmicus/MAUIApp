@@ -1,6 +1,7 @@
 ﻿
 using InspectorManagementApplication.Models;
 using InspectorManagementApplication.Repositories;
+using Microsoft.Extensions.Logging;
 
 namespace InspectorManagementApplication.Services;
 
@@ -9,6 +10,7 @@ public class InspectionSyncService : IDisposable
     private readonly IInspectionRepository _repository;
     private readonly IApiService _apiService;
     private readonly IConnectivityService _connectivityService;
+    private readonly ILogger<InspectionSyncService> _logger;
 
     // Prevent overlapping synchronization operations.
     private readonly SemaphoreSlim _syncLock = new(1, 1);
@@ -25,20 +27,28 @@ public class InspectionSyncService : IDisposable
     public InspectionSyncService(
         IInspectionRepository repository,
         IApiService apiService,
-        IConnectivityService connectivityService)
+        IConnectivityService connectivityService,
+        ILogger<InspectionSyncService> logger)
     {
         _repository = repository;
         _apiService = apiService;
         _connectivityService = connectivityService;
+        _logger = logger;
 
         _connectivityService.ConnectivityChanged +=
             OnConnectivityChanged;
+
+        _logger.LogInformation(
+            "Inspection synchronization service initialized.");
     }
 
     public async Task SyncPendingAsync()
     {
         if (!_connectivityService.IsConnected)
         {
+            _logger.LogWarning(
+                "Synchronization skipped because the device is offline.");
+
             UpdateStatus("Offline. Changes saved locally.");
             return;
         }
@@ -50,6 +60,9 @@ public class InspectionSyncService : IDisposable
             // Check connectivity again after acquiring the lock.
             if (!_connectivityService.IsConnected)
             {
+                _logger.LogWarning(
+                    "Synchronization cancelled because connectivity was lost.");
+
                 UpdateStatus("Offline. Changes saved locally.");
                 return;
             }
@@ -59,12 +72,19 @@ public class InspectionSyncService : IDisposable
 
             if (pendingInspections.Count == 0)
             {
+                _logger.LogInformation(
+                    "No pending inspections require synchronization.");
+
                 UpdateStatus("All changes synchronized.");
                 return;
             }
 
             IsSyncing = true;
             SyncStateChanged?.Invoke();
+
+            _logger.LogInformation(
+                "Starting synchronization of {PendingCount} inspection(s).",
+                pendingInspections.Count);
 
             UpdateStatus(
                 $"Synchronizing {pendingInspections.Count} inspection(s)...");
@@ -76,6 +96,9 @@ public class InspectionSyncService : IDisposable
             {
                 if (!_connectivityService.IsConnected)
                 {
+                    _logger.LogWarning(
+                        "Connectivity lost during synchronization.");
+
                     break;
                 }
 
@@ -95,7 +118,6 @@ public class InspectionSyncService : IDisposable
                                 "The API did not return an inspection ID.");
                         }
 
-                        // Save the generated server ID.
                         inspection.RemoteId =
                             createdInspection.RemoteId;
                     }
@@ -119,15 +141,23 @@ public class InspectionSyncService : IDisposable
                     await _repository.UpdateAsync(inspection);
 
                     syncedCount++;
+
+                    _logger.LogDebug(
+                        "Inspection {InspectionId} synchronized successfully.",
+                        inspection.Id);
                 }
-                catch (Exception)
+                catch (Exception ex)
                 {
                     failedCount++;
 
                     // Preserve the pending state for another attempt.
                     inspection.PendingSync = true;
 
-                    // Do not expose raw exception details to the UI.
+                    _logger.LogError(
+                        ex,
+                        "Failed to synchronize inspection {InspectionId}.",
+                        inspection.Id);
+
                     UpdateStatus(
                         $"Could not synchronize '{inspection.Title}'. It will be retried.");
                 }
@@ -148,6 +178,11 @@ public class InspectionSyncService : IDisposable
                 UpdateStatus(
                     $"Successfully synchronized {syncedCount} inspection(s).");
             }
+
+            _logger.LogInformation(
+                "Synchronization completed. Successful: {SyncedCount}, Failed: {FailedCount}.",
+                syncedCount,
+                failedCount);
         }
         finally
         {
@@ -170,17 +205,26 @@ public class InspectionSyncService : IDisposable
     {
         if (!isConnected)
         {
+            _logger.LogWarning(
+                "Device disconnected from the network.");
+
             UpdateStatus("Offline. Changes saved locally.");
             return;
         }
+
+        _logger.LogInformation(
+            "Network connectivity restored. Starting synchronization.");
 
         try
         {
             await SyncPendingAsync();
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            // Never display internal exception details to the user.
+            _logger.LogError(
+                ex,
+                "Synchronization failed after network connectivity was restored.");
+
             UpdateStatus(
                 "Synchronization could not be completed. Pending changes are saved locally.");
         }
@@ -190,5 +234,10 @@ public class InspectionSyncService : IDisposable
     {
         _connectivityService.ConnectivityChanged -=
             OnConnectivityChanged;
+
+        _syncLock.Dispose();
+
+        _logger.LogInformation(
+            "Inspection synchronization service disposed.");
     }
 }

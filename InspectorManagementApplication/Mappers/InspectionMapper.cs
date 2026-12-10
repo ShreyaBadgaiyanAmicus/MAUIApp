@@ -20,6 +20,7 @@ public static class InspectionMapper
             Priority = dto.Priority,
             ScheduledOn = dto.ScheduledOn,
             InspectorName = dto.InspectorName,
+            RequiresFollowUp = dto.RequiresFollowUp,
             Notes = dto.Notes,
 
             // API records are already synchronized.
@@ -41,6 +42,7 @@ public static class InspectionMapper
             Priority = inspection.Priority,
             ScheduledOn = inspection.ScheduledOn,
             InspectorName = inspection.InspectorName,
+            RequiresFollowUp = inspection.RequiresFollowUp,
             Notes = inspection.Notes
         };
     }
