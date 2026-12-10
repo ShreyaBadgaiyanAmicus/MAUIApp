@@ -1067,6 +1067,7 @@ Synchronization is initiated:
 
 ## 8. Write a GitHub Actions workflow that builds the Android app on every push, and explain each step of it in BUILD.md. 
 
+``` BUILD.md```
 
 ## 9. Write README.md, ARCHITECTURE.md (layers, folder structure, data flow) and DECISIONS.md (every major choice with the alternative you rejected). Write SELF-AUDIT.md: what you would improve if you had one more week. Clean your Git history to at least 15 meaningful commits. 
 

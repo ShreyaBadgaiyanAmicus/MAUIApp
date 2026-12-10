@@ -1,6 +1,6 @@
 ﻿# Build and Release Guide
 
-This document explains how to build the Inspector Management Application, generate a signed Android release package, configure iOS signing and provisioning, and identify the remaining requirements before publishing the application to an app store.
+This document explains how to build the Inspector Management Application, generate a signed Android release package, configure iOS signing and provisioning, automate Android builds using GitHub Actions, and identify the remaining requirements before publishing the application to an app store.
 
 ## 1. Development Environment
 
@@ -173,24 +173,97 @@ A Mac with Xcode is required for the final iOS build and signing process. Visual
 
 ## 4. GitHub Actions Android Build
 
-A GitHub Actions workflow is configured at:
+GitHub Actions is used to automatically build the Android application whenever code is pushed to the GitHub repository.
+
+The workflow file is located at:
 
 ```text
 .github/workflows/android-build.yml
 ```
 
-The workflow builds the Android application whenever code is pushed to the repository.
+### 4.1 Workflow Trigger
 
-The workflow performs these steps:
+```yaml
+on:
+  push:
+```
 
-1. Checks out the repository.
-2. Sets up the required .NET SDK.
-3. Installs the MAUI Android workload.
-4. Restores project dependencies.
-5. Builds the Android application in Release configuration.
-6. Uploads the generated Android build output as a workflow artifact.
+This trigger automatically starts the workflow whenever code is pushed to any branch of the repository.
 
-The CI workflow produces a build artifact. It does not automatically create a production-signed release unless signing credentials are securely configured through GitHub Actions secrets.
+### 4.2 Checkout Repository
+
+```yaml
+- name: Checkout repository
+  uses: actions/checkout@v4
+```
+
+Downloads the repository source code into the GitHub Actions runner so that the application can be built.
+
+### 4.3 Setup .NET
+
+```yaml
+- name: Setup .NET
+  uses: actions/setup-dotnet@v4
+  with:
+    dotnet-version: 11.0.x
+```
+
+Installs the .NET 11 SDK required to build the .NET MAUI application.
+
+### 4.4 Install MAUI Android Workload
+
+```yaml
+- name: Install MAUI Android workload
+  run: dotnet workload install maui-android
+```
+
+Installs the MAUI Android workload and the required Android development tools on the runner.
+
+### 4.5 Restore Dependencies
+
+```yaml
+- name: Restore dependencies
+  run: dotnet restore
+  working-directory: InspectorManagementApplication
+```
+
+Restores the NuGet packages required by the project before compilation.
+
+The working directory points to the folder containing the MAUI project.
+
+### 4.6 Build Android Release
+
+```yaml
+- name: Build Android Release
+  run: dotnet publish -f net11.0-android -c Release -p:AndroidPackageFormats=aab
+  working-directory: InspectorManagementApplication
+```
+
+Builds and publishes the Android application using Release configuration and generates an Android App Bundle (`.aab`).
+
+### 4.7 Upload Android Build Artifact
+
+```yaml
+- name: Upload Android build artifact
+  uses: actions/upload-artifact@v4
+  with:
+    name: android-release
+    path: InspectorManagementApplication/bin/Release/net11.0-android/**/*.aab
+```
+
+Uploads the generated Android App Bundle as a GitHub Actions artifact.
+
+The artifact can be downloaded from the Artifacts section of the completed workflow run.
+
+### 4.8 Workflow Verification
+
+The workflow was tested by pushing commits to the GitHub repository.
+
+The workflow executed successfully, and the `android-release` artifact was generated and made available for download.
+
+The CI workflow produces an unsigned build because the release keystore and signing credentials are not configured in GitHub Actions.
+
+The local signed Android release bundle is documented separately in Section 2.
 
 The keystore and passwords must never be committed to the repository.
 
@@ -245,7 +318,10 @@ The application is not yet ready for production distribution. The following item
 | AAB signature verification | Successful (`jar verified`) |
 | iOS workload installation | Completed |
 | iOS signing and provisioning | Documented, not completed |
-| GitHub Actions Android build | Configured |
+| GitHub Actions Android build | Successfully executed |
+| GitHub Actions artifact upload | Successful |
 | Production store release | Pending |
 
-The Android release bundle was successfully generated and its signature was verified. iOS signing remains pending because a Mac with Xcode and the required Apple signing configuration are needed. Additional production, security, testing, and store-preparation work is required before either platform is ready for public release.
+The Android release bundle was successfully generated and its signature was verified. The GitHub Actions workflow was also executed successfully and produced an Android build artifact.
+
+iOS signing remains pending because a Mac with Xcode and the required Apple signing configuration are needed. Additional production, security, testing, and store-preparation work is required before either platform is ready for public release.
